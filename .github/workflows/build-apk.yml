@@ -1,0 +1,27 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths: ['app/android/**', 'app/build.sh', '.github/workflows/build-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build
+        run: bash app/build.sh
+      - name: Save APK to the repository
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add app/release/saebom-word-garden.apk app/release/version.txt
+          git commit -m "Build APK [skip ci]" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main

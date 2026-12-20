@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="app-version" content="20261220.1305">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>새봄이 단어 복습</title>
+<style>
+/* VOICE: upbeat study game for a kid, short Korean labels, firm about mistakes.
+   IDEA: a spring garden that grows with every right answer and wilts a little with every wrong one.
+   PICTURE: the question card, large; beside the title a plant that grows by level.
+   COLOUR and TYPE: workbook orange header, white cards, leaf green for growth/correct, raspberry for wrong and ≠, blue for =. Lexend + Noto Sans KR.
+   LAYOUT: header (level, XP bar, streak) → tabs → working card; stacks on phones. */
+:root{color-scheme:light;--bg:#fff7f0;--band:#f26b1d;--card:#fff;--ink:#1d1a17;--mute:#6d625a;--line:#efdccd;--syn:#2357c6;--ant:#c8325a;--ok:#1f8a4d;--gold:#ffc83d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+.band{padding:20px 16px}
+header.band{background:var(--band);color:#fff;padding-bottom:0}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;max-width:1000px;margin:0 auto 16px}
+.plant{width:96px;height:96px;background:rgba(255,255,255,.16);border-radius:24px}
+h1{font-size:26px;line-height:1.05;margin:0 0 4px;font-weight:800}
+.lvl{font-weight:800;font-size:18px}.lvl span{opacity:.85;font-weight:400}
+.xp{height:12px;background:rgba(0,0,0,.25);border-radius:9px;overflow:hidden;margin:8px 0 6px;max-width:460px}
+.xp div{height:100%;background:var(--gold);transition:width .4s}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;opacity:.95}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1000px;margin:0 auto}
+nav button{flex:none;border:0;background:transparent;color:#fff;font:600 16px sans-serif;padding:12px 16px;min-height:44px;border-radius:12px 12px 0 0;cursor:pointer;opacity:.85}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1000px;margin:0 auto}
+.units{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;align-items:center}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--band);background:var(--band);color:#fff}
+.lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 0 -4px var(--line),0 20px 40px -24px rgba(0,0,0,.35);padding:22px;min-height:360px;display:flex;flex-direction:column;position:relative}
+.card.good{animation:pop .35s}.card.bad{animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.02)}}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.tag{position:absolute;top:-14px;left:24px;font-weight:800;font-size:13px;color:#fff;padding:4px 12px;border-radius:8px;background:var(--ink)}
+.tag.s{background:var(--syn)}.tag.a{background:var(--ant)}.tag.c{background:var(--ok)}
+.combo{position:absolute;top:-14px;right:24px;font-weight:800;font-size:13px;color:#1d1a17;padding:4px 12px;border-radius:8px;background:var(--gold)}
+.word{font-family:sans-serif;font-size:32px;font-weight:800;line-height:1.05;margin:10px 0 4px;overflow-wrap:anywhere}
+.pos{color:var(--mute);font-size:15px}
+.q{font-size:21px;line-height:1.45;margin:12px 0 0;font-weight:600}
+.sent{font-size:19px;line-height:1.6;margin:18px 0 6px;font-weight:400;background:#fff4e8;border:1px solid var(--line);border-left:6px solid var(--band);border-radius:14px;padding:14px 18px 16px}
+.sent::before{content:"예문";display:block;font-size:12px;font-weight:700;color:var(--band);margin-bottom:4px;letter-spacing:.02em}
+.sent mark{font-weight:700}
+.sent u{text-decoration:none;display:inline-block;min-width:3.2em;border-bottom:3px solid var(--band);color:transparent;margin:0 .15em}
+.back{border-top:2px dashed var(--line);margin-top:18px;padding-top:16px;display:grid;gap:8px}
+.def{font-size:20px;font-weight:600}
+.rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rel i{font-style:normal;font-weight:800;width:26px;text-align:center}
+.pill{border-radius:8px;padding:3px 10px;font-weight:600;font-size:15px}
+.pill.s{background:#e6e6e6 14%,transparent);color:var(--syn)}
+.pill.a{background:#e6e6e6 14%,transparent);color:var(--ant)}
+.ex{color:var(--mute);font-style:italic}.ex b{color:var(--ink);font-style:normal;text-decoration:underline 2px;text-underline-offset:4px;text-decoration-color:var(--band)}
+.ko{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px;white-space:nowrap}
+.opt .ko{display:block;margin:2px 0 0 22px}
+mark{background:#e6e6e6 40%,transparent);color:inherit;padding:0 .15em;border-radius:4px;text-decoration:underline 3px;text-underline-offset:5px;text-decoration-color:var(--band)}
+.k{font-weight:800}.k.s{color:var(--syn)}.k.a{color:var(--ant)}
+.cue{font-weight:800;padding:0 .25em;border-radius:6px;text-decoration:underline 3px;text-underline-offset:5px}.cue.s{background:#e6e6e6 15%,transparent);color:var(--syn)}.cue.a{background:#e6e6e6 15%,transparent);color:var(--ant)}
+.hint{margin-top:10px;font-size:17px;padding:0 4px}
+.sense{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.sense:first-of-type{border-top:0}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;margin-right:6px}
+.wl{display:grid;gap:22px}
+.rs{padding:12px 0;border-top:1px solid var(--line)}.rs:first-of-type{border-top:0}
+.cur{background:#e6e6e6 18%,transparent);border-radius:12px;padding:0 12px;outline:2px solid #e6e6e6 70%,transparent)}.dim{opacity:.55;padding:0 12px}
+.plan{margin:-6px 0 20px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;line-height:1.2;font-family:inherit;color:var(--ink);cursor:pointer;min-height:48px}
+.day b{display:block;font-size:15px}.day small{font-size:11px;color:var(--mute)}
+.day.chk{background:#e6e6e6 8%,var(--card))}
+.day.now{border:2px solid var(--band);background:#e6e6e6 12%,var(--card))}.day.now small{color:var(--ink);font-weight:700}.day.real{border:2px dashed var(--ink)}
+.scene{width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 20px 40px -24px rgba(0,0,0,.4);touch-action:manipulation}
+.gbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:16px 0 6px}.gbar b{font-size:24px}
+.zones{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.zones .chip{margin:0 0 4px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
+.it{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 6px 8px;text-align:center;cursor:pointer;font-family:inherit;color:var(--ink);font-size:14px;font-weight:600}
+.it svg{width:64px;height:76px;display:block;margin:0 auto}.it small{display:block;color:var(--mute);font-weight:400}
+.it[aria-pressed=true]{border-color:var(--band);box-shadow:0 0 0 3px #e6e6e6 30%,transparent)}
+.it:disabled{opacity:.45;cursor:not-allowed}
+.placing{cursor:crosshair}.placing .itm{pointer-events:none}.removing .itm,.scene:not(.placing):not(.removing) .itm{cursor:pointer}.removing .itm:hover{filter:drop-shadow(0 0 6px #c8325a)}
+.cloud{animation:drift 60s linear infinite}.cloud.c2{animation-duration:90s}
+@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1200px)}}
+.bf{animation:flut 4s ease-in-out infinite alternate}@keyframes flut{to{transform:translate(30px,-25px)}}
+.bf path{animation:flap .25s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes flap{to{transform:scaleX(.3)}}
+.wilt{filter:saturate(.25) brightness(.92)}
+.petal{transform-box:fill-box;animation:fall 4s linear infinite}
+@keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:0}12%{opacity:1}50%{transform:translate(18px,80px) rotate(160deg)}85%{opacity:1}100%{transform:translate(-6px,160px) rotate(340deg);opacity:0}}
+.wilt .petal{display:none}
+.sway{animation:sway 3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom center}@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.drop{transform-box:fill-box;transform-origin:bottom center;transform:rotate(14deg)}.wc{min-height:0}
+.grow{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{flex:1 1 140px;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:16px;font-family:inherit;cursor:pointer;padding:6px 10px}
+.btn.main{background:var(--band);border-color:var(--band);color:#fff}
+.btn:focus-visible,.chip:focus-visible,nav button:focus-visible,.opt:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--syn);outline-offset:2px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.opt{text-align:left;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:18px;font-family:inherit;padding:10px 16px;cursor:pointer}
+.opt b{color:var(--mute);margin-right:8px;font-size:14px}
+.opt.right{border-color:var(--ok);background:#e6e6e6 16%,transparent)}
+.opt.wrong{border-color:var(--ant);background:#e6e6e6 14%,transparent)}
+.fb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;border-radius:14px;padding:14px 16px;margin:4px 0 14px}
+.fb .fbt{font-size:28px;font-weight:800;line-height:1.1}.fb .fbs{font-size:15px;grid-column:1}.fb #nx{grid-column:2;grid-row:1/3;flex:none;min-width:120px}
+.fb.ok{background:#e6e6e6 14%,var(--card));color:var(--ok);border:2px solid var(--ok)}.fb.no{background:#e6e6e6 12%,var(--card));color:var(--ant);border:2px solid var(--ant)}
+.fb .fbs b{color:var(--ink)}
+@media(max-width:420px){.fb{grid-template-columns:minmax(0,1fr)}.fb #nx{grid-column:1;grid-row:auto}}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:22px}.bar div{height:100%;background:var(--ok);transition:width .3s}
+input[type=text],textarea{width:100%;font-size:18px;font-family:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.note{color:var(--mute);font-size:14px}
+.empty{text-align:center;margin:auto;padding:20px}.empty b{font-size:26px;display:block;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute)}
+.weak{color:var(--ant);font-weight:700}
+.spk{border:0;background:none;color:var(--mute);cursor:pointer;width:40px;height:40px;vertical-align:middle;margin-left:4px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.bd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.bd svg{width:72px;height:72px}.bd b{display:block;margin-top:6px}.bd small{color:var(--mute);font-size:13px}
+.bd.off{opacity:.45;filter:grayscale(1)}
+.gpop{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;background:var(--card);color:var(--ink);border:3px solid var(--ok);border-radius:18px;padding:10px 18px 10px 10px;box-shadow:0 14px 34px rgba(0,0,0,.25);max-width:92vw;cursor:pointer}.gpop svg{width:58px;height:70px;flex:none}.gpop b{display:block;font-size:18px}.gpop small{color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:136px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;z-index:9;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.float{position:absolute;right:28px;top:20px;font-weight:800;font-size:22px;animation:up 1s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-36px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.petal{animation:none;opacity:.8}.cloud,.bf,.bf path,.sway{animation:none}.card.good,.card.bad,.float{animation:none}.xp div,.bar div{transition:none}}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.plant{width:72px;height:72px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ---- e-ink (Boox Poke3) ---- */
+*{animation:none!important;transition:none!important;box-shadow:none!important}
+:root{--bg:#fff;--band:#000;--card:#fff;--ink:#000;--mute:#333;--line:#888;--syn:#000;--ant:#000;--ok:#000;--gold:#bbb}
+body{font-family:system-ui,"Noto Sans CJK KR","Noto Sans KR",sans-serif;font-size:17px}
+header.band{background:#fff;color:#000;border-bottom:3px solid #000}
+nav button{color:#000;opacity:1}nav button[aria-selected=true]{background:#000;color:#fff}
+.plant{background:#eee}.xp{background:#ddd;border:1px solid #000}.xp div{background:#000}
+.card{border:2px solid #000}.tag,.tag.s,.tag.a,.tag.c{background:#000;color:#fff}.combo{background:#000;color:#fff}
+.sent{background:#f0f0f0;border:1px solid #000;border-left:6px solid #000}.sent::before{color:#000}
+.sent u{border-bottom:3px solid #000}
+mark{background:#ddd;text-decoration-color:#000}
+.cue{background:#e6e6e6;text-decoration-color:#000}.k.s,.k.a{color:#000;text-decoration:underline 2px}
+.opt{border:2px solid #000;color:#000}.opt.right{background:#e0e0e0;border-width:4px}.opt.wrong{border:3px dashed #000;text-decoration:line-through}
+.fb.ok{background:#000;color:#fff;border:3px solid #000}.fb.ok .fbs b{color:#fff}.fb.ok #nx{background:#fff;color:#000;border-color:#fff}.fb.no{background:#fff;color:#000;border:4px dashed #000}.fb.ok .fbt::before{content:"O  "}.fb.no .fbt::before{content:"X  "}
+.pill.s{background:#fff;border:1.5px solid #000;color:#000}.pill.a{background:#fff;border:1.5px dashed #000;color:#000}
+.rel i{color:#000!important}
+.cur{background:#eee;outline:2px solid #000}.dim{opacity:.6}
+.day{border:1px solid #000}.day.chk{background:#f0f0f0}.day.now{border:3px solid #000;background:#ddd}
+.btn{border:2px solid #000;color:#000}.btn.main{background:#000;border-color:#000;color:#fff}
+.chip{border:2px solid #000;color:#000}.chip[aria-pressed=true]{background:#000;border-color:#000;color:#fff}
+.it{border:2px solid #888}.it[aria-pressed=true]{border:4px solid #000}
+.bar{background:#ddd;border:1px solid #000}.bar div{background:#000}
+.weak{color:#000;text-decoration:underline}
+.toast{background:#000;color:#fff;border:2px solid #fff}
+.scene{border:2px solid #000}.float{display:none}.gpop{border:3px solid #000;background:#fff;color:#000}.gpop svg [fill]:not([fill=none]):not([fill=transparent]){stroke:#000;stroke-width:1.2px}
+.scene .itm [fill]:not([fill=none]):not([fill=transparent]),.it svg [fill]:not([fill=none]):not([fill=transparent]){stroke:#000;stroke-width:1.2px}.wilt{filter:none!important;opacity:.55}
+.bd.off{opacity:.35}
+.row>.btn{margin:0 4px 6px 0}.set{display:grid;gap:12px}.set .row{margin-top:0}
+.ok-store{font-weight:700}.bad-store{font-weight:700;text-decoration:underline}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="oldmsg" style="padding:24px;font-size:20px;border:3px solid #000;margin:16px">불러오는 중… 이 문구가 계속 보이면 프로그램이 실행되지 않은 거예요. 이 화면 전체를 사진 찍어서 보내 주세요.</div><script>(function(){var o=document.getElementById("oldmsg");if(!o)return;var d=document.createElement("div");d.id="diag";d.style.cssText="font-size:14px;margin-top:12px;word-break:break-all;line-height:1.4";function add(t){d.appendChild(document.createTextNode(t));d.appendChild(document.createElement("br"))}add("[진단] 자바스크립트 작동: 예");add("브라우저: "+navigator.userAgent);o.appendChild(d);window.onerror=function(m,src,l,c){add("오류: "+m+" (줄 "+l+":"+c+")");};})();</script>
+<header class="band">
+  <div class="top">
+    <svg class="plant" id="plant" viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div>
+      <h1>새봄이 단어 정원</h1>
+      <div class="lvl" id="lvl">Lv.1 씨앗</div>
+      <div class="xp"><div id="xpb" style="width:0"></div></div>
+      <div class="meta"><span id="xpt">0 XP</span><span id="streak">연속 0일</span><span id="due">오늘 할 카드 0</span><span id="seedc">꽃씨 0</span></div>
+    </div>
+  </div>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-v="srs" aria-selected="true">오늘의 학습</button>
+    <button role="tab" data-v="garden" aria-selected="false">내 정원</button>
+    <button role="tab" data-v="badges" aria-selected="false">레벨·설정</button>
+    <button role="tab" data-v="list" aria-selected="false">단어 목록</button>
+  </nav>
+</header>
+<main class="band">
+  <div class="units" id="units"></div>
+  <div id="plan"></div>
+  <div id="view"></div>
+  <p class="note" id="saveNote"></p>
+</main>
+<script>
+if(!Array.prototype.flatMap){Array.prototype.flatMap=function(f,t){return Array.prototype.concat.apply([],this.map(f,t))}}if(!Array.prototype.flat){Array.prototype.flat=function(){return Array.prototype.concat.apply([],this)}}if(!String.prototype.startsWith){String.prototype.startsWith=function(x){return this.indexOf(x)===0}}if(!Element.prototype.closest){Element.prototype.closest=function(s){var e=this;while(e&&e.nodeType===1){if(e.matches(s))return e;e=e.parentElement}return null}}
+"use strict";
+
+{
+  const BUNDLED = "SWG1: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";
+  const SAMPLE = (() => {
+    try {
+      const j = decodeUnits(BUNDLED);
+      return (j.units || j).filter(u => u && Array.isArray(u.words));
+    } catch (e) {
+      return [];
+    }
+  })();
+  const NPD = () => P.npd || autoQuota(),
+    DAY = 864e5,
+    MASTER = 7,
+    TARGET = () => P.target || 25;
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v !== null && v !== void 0 ? v : "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+  const realToday = () => new Date().toLocaleDateString("sv");
+  const OFF = () => (P && P.off && P.offFor === realToday() ? P.off : 0) * 864e5;
+  const NOW = () => Date.now() + OFF();
+  const today = () => new Date(NOW()).toLocaleDateString("sv");
+  const dow = () => new Date(NOW()).getDay();
+  const shuffle = a => {
+    a = [...a];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.random() * (i + 1) | 0;
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  let units = SAMPLE,
+    isSample = true,
+    sel = new Set(),
+    view = "srs";
+  let P = {
+    cards: {},
+    day: "",
+    newDone: 0,
+    xp: 0,
+    streak: 0,
+    last: "",
+    badges: {},
+    cnt: {
+      ok: 0,
+      s: 0,
+      a: 0,
+      c: 0,
+      t: 0,
+      perfect: 0
+    },
+    best: 0
+  };
+  let db = null,
+    uid = null,
+    canEdit = false,
+    saveT = null,
+    saving = false,
+    dirty = false;
+
+  // ---------- 저장 ----------
+  function lsSet() {
+    try {
+      localStorage.setItem("vw-srs2", JSON.stringify(P));
+    } catch (e) {}
+  }
+  function save() {
+    P.ts = Date.now();
+    lsSet();
+    dirty = true;
+    clearTimeout(saveT);
+    saveT = setTimeout(flush, 1500);
+  }
+  async function flush() {
+    if (!db || !uid || saving || !dirty) return;
+    saving = true;
+    dirty = false;
+    try {
+      await db.doc("data/users/" + uid + "/srs").set(JSON.parse(JSON.stringify(P)));
+      $("#saveNote").textContent = "진도 자동 저장됨 · 다른 기기에서 열어도 이어져요";
+    } catch (e) {
+      $("#saveNote").textContent = "서버 저장 실패 (이 브라우저에는 저장됨)";
+    }
+    saving = false;
+    if (dirty) flush();
+  }
+  function merge(r) {
+    P = Object.assign({}, P, r, {
+      cards: Object.assign({}, r.cards || {}),
+      badges: Object.assign({}, r.badges || {}),
+      cnt: Object.assign({}, P.cnt, r.cnt || {})
+    });
+  }
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"],
+    WEEK = [6, 0, 1, 2, 3, 4, 5];
+  const allCardsAll = () => units.flatMap(u => u.words.map(w => Object.assign({}, norm(w), {
+    u: u.n
+  }))).flatMap(cardsOf);
+  function remNew() {
+    return allCardsAll().filter(c => +c.w.u === curUnit() && !P.cards[c.id]).length;
+  }
+  function autoQuota() {
+    const d = dow(),
+      left = {
+        6: 5,
+        0: 4,
+        1: 3,
+        2: 2,
+        3: 1,
+        4: 2,
+        5: 1
+      }[d];
+    const total = remNew() + (P.day === today() ? P.newDone : 0);
+    return total ? Math.min(20, Math.ceil(total / left)) : 0;
+  }
+  function rollDay() {
+    const t = today();
+    if (P.day === t) return;
+    P.days = P.days || {};
+    if (P.day) P.days[P.day] = {
+      n: P.newDone || 0,
+      d: P.doneToday || 0,
+      plan: P.plan || null,
+      pd: P.planDone || [],
+      info: P.planInfo || null
+    };
+    const r = P.days[t] || {};
+    P.day = t;
+    P.newDone = r.n || 0;
+    P.doneToday = r.d || 0;
+    P.plan = r.plan || null;
+    P.planDone = r.pd || [];
+    P.planInfo = r.info || null;
+    P.bonus = 0;
+    P.bonusDays = [];
+    const keep = new Date(NOW() - 21 * 864e5).toLocaleDateString("sv");
+    for (const k of Object.keys(P.days)) if (k < keep) delete P.days[k];
+  }
+
+  // ---------- 레벨 ----------
+  const STAGES = [[1, "씨앗"], [3, "새싹"], [5, "떡잎"], [7, "꽃봉오리"], [10, "꽃"], [14, "나무"], [19, "숲"]];
+  const lvOf = xp => 1 + Math.floor((Math.sqrt(1 + 8 * xp / 60) - 1) / 2);
+  const xpAt = l => 60 * (l - 1) * l / 2;
+  const stageOf = l => STAGES.reduce((a, s, i) => l >= s[0] ? i : a, 0);
+  function plant(st) {
+    const g = "#3fae5a",
+      p = "#ffd8e4";
+    let s = `<rect x="20" y="78" width="60" height="14" rx="5" fill="#8a4b22"/><rect x="16" y="72" width="68" height="10" rx="4" fill="#a85d2c"/>`;
+    if (st === 0) return s + `<ellipse cx="50" cy="70" rx="8" ry="6" fill="#6b3d1c"/>`;
+    const h = [0, 16, 24, 34, 40, 46, 52][st];
+    s += `<path d="M50 72 V${72 - h}" stroke="${g}" stroke-width="5" stroke-linecap="round"/>`;
+    if (st >= 1) s += `<path d="M50 ${72 - h * .5} q-16 -4 -18 -16 q14 2 18 16z" fill="${g}"/>`;
+    if (st >= 2) s += `<path d="M50 ${72 - h * .65} q16 -4 18 -16 q-14 2 -18 16z" fill="${g}"/>`;
+    if (st === 3) s += `<ellipse cx="50" cy="${72 - h - 4}" rx="7" ry="10" fill="#f26b9a"/>`;
+    if (st === 4) for (let i = 0; i < 5; i++) {
+      const a = i * 72 * Math.PI / 180;
+      s += `<circle cx="${50 + Math.cos(a) * 9}" cy="${72 - h + Math.sin(a) * 9}" r="7" fill="${p}"/>`;
+    }
+    if (st === 4) s += `<circle cx="50" cy="${72 - h}" r="5" fill="#ffc83d"/>`;
+    if (st >= 5) s += `<circle cx="50" cy="${72 - h}" r="20" fill="${g}"/><circle cx="36" cy="${78 - h}" r="13" fill="#2f9149"/><circle cx="64" cy="${78 - h}" r="13" fill="#2f9149"/>`;
+    if (st >= 6) s += `<circle cx="22" cy="58" r="10" fill="#2f9149"/><circle cx="78" cy="58" r="10" fill="#2f9149"/><circle cx="44" cy="${70 - h}" r="3" fill="${p}"/><circle cx="58" cy="${66 - h}" r="3" fill="${p}"/>`;
+    return s;
+  }
+  function renderPlan() {
+    const el = $("#plan");
+    if (view !== "srs") {
+      el.innerHTML = "";
+      return;
+    }
+    const d = dow(),
+      newest = curU(),
+      rem = remNew(),
+      pl = todayPlan();
+    el.innerHTML = `<div class="plan"><div class="days">${WEEK.map(i => `<button class="day ${i === d ? "now" : ""} ${i === 4 || i === 5 ? "chk" : ""} ${i === new Date().getDay() && OFF() ? "real" : ""}" data-day="${i}"><b>${DOW[i]}</b><small>${i === 6 ? "새 Unit" : i === 4 || i === 5 ? "점검" : "새 단어"}</small></button>`).join("")}</div>
+  <p class="note" style="margin:8px 0 0">이번 주 Unit ${esc(newest.n)} · 아직 안 나온 카드 ${rem}장 <br>오늘 카드 ${pl.total}장 중 남은 카드 <b>${pl.due.length + pl.fresh.length}장</b> (복습 ${(pl.info.due || 0) + (pl.info.soon || 0)} · 새 카드 ${pl.info.fresh || 0}${pl.info.old ? ` · 지난 Unit ${esc(pl.info.oldUnits)} 섞기 ${pl.info.old}` : ""})${pl.waiting ? ` · 복습 ${pl.waiting}장은 내일로 미뤄요` : ""}${d === 4 || d === 5 ? " · 목·금은 이번 주 단어 점검을 꼭 해요" : ""}<br>${OFF() ? "" : "다른 요일을 누르면 그 요일로 이동해요."}</p>${OFF() ? `<div class="row" style="margin-top:8px"><span class="note" style="flex:1 1 100%">지금 <b>${DOW[d]}요일</b>로 이동해 있어요 (실제 오늘: ${DOW[new Date().getDay()]}요일).</span>${d === 4 || d === 5 ? `<button class="btn main" id="goCheck">이번 주 점검 15문제</button>` : ""}<button class="btn" id="goReal">오늘로 돌아가기</button></div>` : d === 4 || d === 5 ? `<div class="row" style="margin-top:8px"><button class="btn main" id="goCheck">이번 주 점검 15문제</button></div>` : ""}</div>`;
+  }
+  function renderTop() {
+    const L = lvOf(P.xp),
+      a = xpAt(L),
+      b = xpAt(L + 1),
+      st = stageOf(L);
+    $("#plant").innerHTML = plant(st);
+    $("#lvl").innerHTML = `Lv.${L} ${STAGES[st][1]} <span>· 다음 레벨까지 ${b - P.xp} XP</span>`;
+    $("#xpb").style.width = (P.xp - a) / (b - a) * 100 + "%";
+    $("#xpt").textContent = P.xp + " XP";
+    $("#streak").textContent = "연속 " + (P.streak || 0) + "일";
+    const c = counts();
+    $("#due").textContent = `오늘 할 카드 ${c.due + c.nw}`;
+    $("#seedc").textContent = `꽃씨 ${G().seeds}개`;
+    renderPlan();
+    $("#units").innerHTML = `<span class="lbl">이번 주 Unit</span>` + units.map(u => `<button class="chip" data-u="${esc(u.n)}" aria-pressed="${+u.n === curUnit()}">${esc(u.title || "Unit " + u.n)}</button>`).join("") + `<span class="note" style="flex-basis:100%;margin-top:2px">새 카드는 이번 주 Unit에서 나오고, 지난 Unit은 복습할 때가 되면 자동으로 섞여요.</span>`;
+    if (isSample && !$("#saveNote").dataset.s) {
+      $("#saveNote").textContent = "";
+    }
+  }
+  let tT;
+  function toast(m) {
+    var _document$querySelect;
+    clearTimeout(tT);
+    (_document$querySelect = document.querySelector(".toast")) === null || _document$querySelect === void 0 || _document$querySelect.remove();
+    const d = document.createElement("div");
+    d.className = "toast";
+    d.textContent = m;
+    document.body.append(d);
+    tT = setTimeout(() => d.remove(), 2800);
+  }
+  let AC;
+  function beep(ok) {
+    try {
+      AC = AC || new AudioContext();
+      const o = AC.createOscillator(),
+        g = AC.createGain();
+      o.connect(g);
+      g.connect(AC.destination);
+      const t = AC.currentTime;
+      o.frequency.setValueAtTime(ok ? 660 : 220, t);
+      if (ok) o.frequency.setValueAtTime(880, t + .08);
+      g.gain.setValueAtTime(.12, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + .25);
+      o.start(t);
+      o.stop(t + .26);
+    } catch (e) {}
+  }
+  function addXp(d) {
+    const before = lvOf(P.xp);
+    P.xp = Math.max(0, P.xp + d);
+    const after = lvOf(P.xp);
+    if (after > before) toast(`레벨 업! Lv.${after} ${STAGES[stageOf(after)][1]}`);
+    if (after < before) toast(`레벨 다운… Lv.${after}로 내려갔어요. 다시 올려 봐요!`);
+  }
+
+  // ---------- 배지 (모두 직접 만든 디자인) ----------
+  const BADGES = [{
+    id: "first",
+    n: "첫 정답",
+    d: "처음으로 맞히기",
+    c: "#3fae5a",
+    g: "1",
+    ok: () => P.cnt.ok >= 1
+  }, {
+    id: "c10",
+    n: "10 콤보",
+    d: "연속 10문제 정답",
+    c: "#f26b1d",
+    g: "10",
+    ok: () => P.best >= 10
+  }, {
+    id: "c25",
+    n: "25 콤보",
+    d: "연속 25문제 정답",
+    c: "#e0452b",
+    g: "25",
+    ok: () => P.best >= 25
+  }, {
+    id: "c50",
+    n: "50 콤보",
+    d: "연속 50문제 정답",
+    c: "#b8222f",
+    g: "50",
+    ok: () => P.best >= 50
+  }, {
+    id: "syn",
+    n: "유의어 탐정",
+    d: "유의어 문제 50개 정답",
+    c: "#2357c6",
+    g: "=",
+    ok: () => P.cnt.s >= 50
+  }, {
+    id: "ant",
+    n: "반의어 탐정",
+    d: "반의어 문제 50개 정답",
+    c: "#c8325a",
+    g: "≠",
+    ok: () => P.cnt.a >= 50
+  }, {
+    id: "cloze",
+    n: "문장 장인",
+    d: "문장 빈칸 50개 정답",
+    c: "#1f8a4d",
+    g: "…",
+    ok: () => P.cnt.c >= 50
+  }, {
+    id: "spell",
+    n: "철자 장인",
+    d: "직접 쓰는 문제 30개 정답",
+    c: "#7a4bd1",
+    g: "Aa",
+    ok: () => P.cnt.t >= 30
+  }, {
+    id: "s3",
+    n: "3일 연속",
+    d: "3일 연속 학습",
+    c: "#ffb300",
+    g: "3",
+    ok: () => P.streak >= 3
+  }, {
+    id: "s7",
+    n: "일주일 개근",
+    d: "7일 연속 학습",
+    c: "#ff8f00",
+    g: "7",
+    ok: () => P.streak >= 7
+  }, {
+    id: "s30",
+    n: "한 달 개근",
+    d: "30일 연속 학습",
+    c: "#e65100",
+    g: "30",
+    ok: () => P.streak >= 30
+  }, {
+    id: "perfect",
+    n: "백발백중",
+    d: "20장 넘는 학습을 한 번도 안 틀리기",
+    c: "#00897b",
+    g: "★",
+    ok: () => P.cnt.perfect >= 1
+  }, {
+    id: "unit",
+    n: "Unit 정복",
+    d: "한 Unit의 모든 카드 익히기",
+    c: "#5d4037",
+    g: "U",
+    ok: () => units.some(u => u.words.length && u.words.every(w => cardsOf(Object.assign({}, norm(w), {
+      u: u.n
+    })).every(c => {
+      var _P$cards$c$id;
+      return (((_P$cards$c$id = P.cards[c.id]) === null || _P$cards$c$id === void 0 ? void 0 : _P$cards$c$id.i) || 0) >= MASTER;
+    })))
+  }, {
+    id: "g1",
+    n: "첫 심기",
+    d: "정원에 처음 무언가 심기",
+    c: "#4cb35d",
+    g: "♣",
+    ok: () => G().items.length >= 1
+  }, {
+    id: "g10",
+    n: "정원사",
+    d: "정원에 10개 가꾸기",
+    c: "#2f7d3b",
+    g: "10",
+    ok: () => G().items.length >= 10
+  }, {
+    id: "bloom",
+    n: "꽃 만발",
+    d: "꽃 10송이 활짝 피우기",
+    c: "#e8456b",
+    g: "❀",
+    ok: () => G().items.filter(i => kindOf(i).t === "flower" && stageOfItem(i) === 3).length >= 10
+  }, {
+    id: "zone",
+    n: "정원 확장",
+    d: "새 구역을 하나 열기",
+    c: "#0e8a7a",
+    g: "+",
+    ok: () => (G().zones || []).length >= 1
+  }, {
+    id: "pets",
+    n: "동물 친구",
+    d: "정원에 동물 3마리 데려오기",
+    c: "#b07a4a",
+    g: "♥",
+    ok: () => G().items.filter(i => kindOf(i).a).length >= 3
+  }, {
+    id: "lv10",
+    n: "꽃 피움",
+    d: "Lv.10 달성",
+    c: "#f26b9a",
+    g: "✿",
+    ok: () => lvOf(P.xp) >= 10
+  }];
+  const badgeSvg = (b, on) => `<svg viewBox="0 0 80 80"><path d="M40 4 L71 22 V58 L40 76 L9 58 V22Z" fill="${on ? b.c : "#9e9e9e"}"/><path d="M40 12 L64 26 V54 L40 68 L16 54 V26Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><text x="40" y="49" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="${b.g.length > 2 ? 18 : 24}" fill="#fff">${esc(b.g)}</text></svg>`;
+  function checkBadges() {
+    for (const b of BADGES) if (!P.badges[b.id] && b.ok()) {
+      P.badges[b.id] = today();
+      toast(`새 배지: ${b.n}!`);
+      beep(true);
+    }
+  }
+  function touchStreak() {
+    const t = today();
+    if (P.last === t) return;
+    const y = new Date(NOW() - DAY).toLocaleDateString("sv");
+    P.streak = P.last === y ? (P.streak || 0) + 1 : 1;
+    P.last = t;
+  }
+
+  // ---------- 카드 ----------
+  const norm = w => w.senses ? w : Object.assign({}, w, {
+    senses: [{
+      pos: w.pos || "",
+      def: w.def || "",
+      ko: w.ko || "",
+      syn: w.syn || [],
+      ant: w.ant || [],
+      ex: Array.isArray(w.ex) ? w.ex : w.ex ? [w.ex] : []
+    }]
+  });
+  const curUnit = () => {
+    const ns = units.map(u => +u.n);
+    if (!ns.length) return 0;
+    const c = +P.cur;
+    return ns.includes(c) ? c : Math.max(...ns);
+  };
+  const curU = () => units.find(u => +u.n === curUnit()) || units[0];
+  const allWords = () => units.filter(u => +u.n <= curUnit()).flatMap(u => u.words.map(w => Object.assign({}, norm(w), {
+    u: u.n
+  })));
+  const clean = t => String(t).replace(/\*/g, "");
+  const synAll = w => w.senses.flatMap(s => s.syn || []),
+    antAll = w => w.senses.flatMap(s => s.ant || []);
+  function blankOf(w, t) {
+    if (!t) return null;
+    const mk = t.match(/\*([^*]+)\*/);
+    if (mk) return {
+      before: clean(t.slice(0, mk.index)),
+      after: clean(t.slice(mk.index + mk[0].length)),
+      form: mk[1]
+    };
+    const base = w.w.toLowerCase().replace(/(e|y)$/, ""),
+      stem = base.length >= 4 ? base : w.w.toLowerCase();
+    const m = t.match(new RegExp("\\b" + stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[a-z]*", "i"));
+    if (!m) return null;
+    return {
+      before: t.slice(0, m.index),
+      after: t.slice(m.index + m[0].length),
+      form: m[0]
+    };
+  }
+  const blanks = (w, s) => (s.ex || []).map(t => blankOf(w, t)).filter(Boolean);
+  const pick = a => a[Math.random() * a.length | 0];
+  const RANK = {
+    m: 0,
+    c: 1,
+    s: 2,
+    a: 3,
+    rs: 4,
+    ra: 5
+  };
+  function cardsOf(w) {
+    const out = [];
+    w.senses.forEach((s, k) => {
+      var _s$syn, _s$ant;
+      const base = w.u + "|" + w.w + "|" + k + "|";
+      if (s.def) out.push({
+        id: base + "m",
+        t: "m",
+        w,
+        k
+      });
+      if ((_s$syn = s.syn) !== null && _s$syn !== void 0 && _s$syn.length) out.push({
+        id: base + "s",
+        t: "s",
+        w,
+        k
+      });
+      if ((_s$ant = s.ant) !== null && _s$ant !== void 0 && _s$ant.length) out.push({
+        id: base + "a",
+        t: "a",
+        w,
+        k
+      });
+    });
+    return out;
+  }
+  const mI = (w, k) => {
+    var _P$cards;
+    return ((_P$cards = P.cards[w.u + "|" + w.w + "|" + k + "|m"]) === null || _P$cards === void 0 ? void 0 : _P$cards.i) || 0;
+  };
+  const unlocked = c => c.k === 0 || mI(c.w, c.k - 1) >= 3;
+  const allSensesKnown = w => w.senses.every((_, k) => mI(w, k) >= 3);
+  function orderQ(q) {
+    const pos = c => q.indexOf(c);
+    for (const c of [...q]) if (c.t !== "m") {
+      const m = q.find(x => x.t === "m" && x.w.w === c.w.w && x.k === c.k && x.w.u === c.w.u);
+      if (m && pos(m) > pos(c)) {
+        q.splice(pos(m), 1);
+        q.splice(pos(c), 0, m);
+      }
+    }
+    return q;
+  }
+  let unitsReady = !(window.claude && window.claude.use);
+  function unitsChanged() {
+    if (!(P.planDone || []).length && P.plan) {
+      P.plan = null;
+      P.planInfo = null;
+    }
+  }
+  function cardIndex() {
+    const m = {};
+    for (const u of units) for (const w of u.words) for (const c of cardsOf(Object.assign({}, norm(w), {
+      u: u.n
+    }))) m[c.id] = c;
+    return m;
+  }
+  function buildPlan() {
+    const now = NOW(),
+      T = TARGET(),
+      done = P.doneToday || 0,
+      need = Math.max(0, T - done),
+      cs = allWords().flatMap(cardsOf),
+      pd = P.planDone || [];
+    const dueAll = cs.filter(c => P.cards[c.id] && P.cards[c.id].d <= now && !pd.includes(c.id)).sort((a, b) => P.cards[a.id].d - P.cards[b.id].d);
+    const avail = Math.max(0, NPD() - P.newDone),
+      pool = cs.filter(c => +c.w.u === curUnit() && !P.cards[c.id] && unlocked(c)),
+      reserve = Math.min(avail, pool.length, Math.round(T * .3));
+    const due = dueAll.slice(0, Math.max(0, need - reserve)),
+      room = Math.max(0, need - due.length);
+    const fresh = shuffle(pool).slice(0, Math.min(avail, room));
+    const ids = [...due, ...fresh].map(c => c.id),
+      info = {
+        due: due.length,
+        fresh: fresh.length,
+        soon: 0,
+        old: 0,
+        oldUnits: "",
+        waiting: dueAll.length - due.length
+      };
+    const take = list => {
+      for (const c of list) {
+        if (ids.length >= need) break;
+        if (!ids.includes(c.id) && !pd.includes(c.id)) {
+          ids.push(c.id);
+          return true;
+        }
+      }
+      return false;
+    };
+    if (ids.length < need) {
+      const soon = cs.filter(c => P.cards[c.id] && P.cards[c.id].i >= 3 && P.cards[c.id].d > now && P.cards[c.id].d <= now + 2 * DAY).sort((a, b) => P.cards[a.id].d - P.cards[b.id].d);
+      for (const c of soon) {
+        if (ids.length >= need) break;
+        if (!ids.includes(c.id)) {
+          ids.push(c.id);
+          info.soon++;
+        }
+      }
+    }
+    if (ids.length < need && units.length > 1) {
+      const newest = curUnit(),
+        pick = units.find(u => +u.n === newest - 3);
+      const order = [...(pick ? [pick] : []), ...units.filter(u => +u.n < newest && u !== pick).sort((a, b) => a.n - b.n)],
+        used = [];
+      for (const u of order) {
+        if (ids.length >= need) break;
+        const uc = u.words.flatMap(w => cardsOf(Object.assign({}, norm(w), {
+          u: u.n
+        })));
+        const learned = uc.filter(c => P.cards[c.id]).sort((a, b) => P.cards[a.id].d - P.cards[b.id].d),
+          fresh2 = uc.filter(c => !P.cards[c.id] && unlocked(c));
+        let n0 = ids.length;
+        for (const c of [...learned, ...fresh2]) {
+          if (ids.length >= need) break;
+          if (!ids.includes(c.id) && !pd.includes(c.id)) ids.push(c.id);
+        }
+        if (ids.length > n0) {
+          info.old += ids.length - n0;
+          used.push(u.n);
+        }
+      }
+      info.oldUnits = used.join(", ");
+    }
+    return {
+      ids,
+      info
+    };
+  }
+  function todayPlan() {
+    rollDay();
+    if (!P.plan) {
+      const b = buildPlan();
+      if (!unitsReady) return planView(b.ids, [], b.info);
+      P.plan = b.ids;
+      P.planInfo = b.info;
+      P.planDone = P.planDone || [];
+      save();
+    }
+    return planView(P.plan, P.planDone || [], P.planInfo || {});
+  }
+  function planView(plan, pd, info) {
+    const idx = cardIndex(),
+      rest = plan.filter(id => !pd.includes(id) && idx[id]).map(id => idx[id]);
+    return {
+      due: rest.filter(c => P.cards[c.id]),
+      fresh: rest.filter(c => !P.cards[c.id]),
+      waiting: info.waiting || 0,
+      info,
+      total: plan.length
+    };
+  }
+  function counts() {
+    const p = todayPlan();
+    return {
+      due: p.due.length,
+      nw: p.fresh.length
+    };
+  }
+  function schedule(id, ok, relearned) {
+    const s = P.cards[id] || {
+        e: 2.5,
+        i: 0,
+        r: 0,
+        l: 0,
+        d: 0
+      },
+      first = !P.cards[id];
+    if (!ok) {
+      s.l++;
+      s.r = 0;
+      s.i = 0;
+      s.e = Math.max(1.3, s.e - .2);
+      s.d = NOW() + 10 * 6e4;
+    } else if (relearned) {
+      s.i = 1;
+      s.r = 1;
+      s.d = NOW() + DAY - 4 * 36e5;
+    } else {
+      s.i = s.r === 0 ? 1 : s.r === 1 ? 3 : Math.round(Math.max(1, s.i) * s.e);
+      if (s.i >= 4) {
+        const f = Math.max(1, Math.round(s.i * .15));
+        s.i = Math.max(3, s.i + Math.round((Math.random() * 2 - 1) * f));
+      }
+      s.r++;
+      s.d = NOW() + s.i * DAY - 4 * 36e5;
+    }
+    if (first) {
+      rollDay();
+      P.newDone++;
+    }
+    P.cards[id] = s;
+  }
+  function speak(t) {
+    try {
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = "en-US";
+      u.rate = .9;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const spk = w => `<button class="spk" data-say="${esc(w)}" aria-label="발음 듣기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg></button>`;
+  const ko = t => t ? ` <span class="ko">${esc(t)}</span>` : "";
+  const relS = s => {
+    var _s$syn2, _s$ant2;
+    return `${(_s$syn2 = s.syn) !== null && _s$syn2 !== void 0 && _s$syn2.length ? `<div class="rel"><i style="color:var(--syn)">=</i>${s.syn.map(x => `<span class="pill s">${esc(x)}</span>`).join("")}</div>` : ""}${(_s$ant2 = s.ant) !== null && _s$ant2 !== void 0 && _s$ant2.length ? `<div class="rel"><i style="color:var(--ant)">≠</i>${s.ant.map(x => `<span class="pill a">${esc(x)}</span>`).join("")}</div>` : ""}`;
+  };
+  const exHtml = s => (s.ex || []).map(t => `<div class="ex">${esc(t).replace(/\*([^*]+)\*/g, "<b>$1</b>")}</div>`).join("");
+  const senseHtml = (s, i, n) => `<div class="sense">${n > 1 ? `<span class="num">${i + 1}</span>` : ""}<span class="pos">${esc(s.pos)}</span> <span class="def">${esc(s.def)}</span>${ko(s.ko)}${relS(s)}${exHtml(s)}</div>`;
+  const sentB = b => `<div class="sent">${esc(b.before)}<mark>${esc(b.form)}</mark>${esc(b.after)}</div>`;
+  const sentQ = b => `<div class="sent">${esc(b.before)}<u>?</u>${esc(b.after)}</div>`;
+
+  // ---------- 문제 만들기: 모든 문제에 문장 ----------
+  function makeQ(card, pool) {
+    var _S;
+    const {
+        w,
+        k
+      } = card,
+      s = w.senses[k],
+      st = P.cards[card.id],
+      hard = ((st === null || st === void 0 ? void 0 : st.i) || 0) >= MASTER;
+    const bs = blanks(w, s),
+      b = bs.length ? pick(bs) : null,
+      others = pool.filter(x => x.w !== w.w),
+      n = ((st === null || st === void 0 ? void 0 : st.r) || 0) + ((st === null || st === void 0 ? void 0 : st.l) || 0) + (((_S = S) === null || _S === void 0 || (_S = _S.miss) === null || _S === void 0 ? void 0 : _S[card.id]) || 0);
+    let t = card.t,
+      cue = null;
+    if (t === "m") t = b && (hard || n % 2) ? "c" : "m";else {
+      const list = t === "s" ? s.syn : s.ant;
+      cue = list[Math.floor(n / 2) % list.length];
+      if (b && n % 2) t = t === "s" ? "rs" : "ra";
+    }
+    const Q = build();
+    Q.v = t;
+    return Q;
+    function build() {
+      const formOf = x => {
+        const all = x.senses.flatMap(ss => blanks(x, ss));
+        return all.length ? pick(all).form : x.w;
+      };
+      const word = b ? b.form : w.w;
+      if (t === "m") {
+        const same = allSensesKnown(w) ? w.senses.filter((_, i) => i !== k).map(z => ({
+          v: z.def,
+          ko: z.ko
+        })) : [];
+        const oth = shuffle(others.flatMap(x => x.senses.map(z => ({
+          v: z.def,
+          ko: z.ko
+        }))));
+        const d = [...same, ...oth].filter((o, i, a) => o.v !== s.def && a.findIndex(y => y.v === o.v) === i).slice(0, 3);
+        return {
+          card,
+          type: "mc",
+          tag: "뜻",
+          html: `<div class="q">What does <mark>${esc(word)}</mark> mean in this sentence?${spk(w.w)}</div>${b ? sentB(b) : `<div class="word">${esc(w.w)}</div>`}`,
+          ans: s.def,
+          opts: shuffle([{
+            v: s.def,
+            ko: s.ko
+          }, ...d])
+        };
+      }
+      if (t === "c") {
+        const head = `<div class="q">Which word fits in the blank?</div>${sentQ(b)}<div class="hint"><span class="pos">${esc(s.pos)}</span> ${esc(s.def)}${ko(s.ko)}</div>`;
+        if (hard) return {
+          card,
+          type: "t",
+          tag: "문장 · 철자",
+          html: head + `<div class="pos">${esc(w.w[0])}… 로 시작 · 문장에 맞는 모양으로 쓰세요</div>`,
+          ans: [b.form]
+        };
+        return {
+          card,
+          type: "mc",
+          tag: "문장",
+          html: head,
+          ans: w.w,
+          opts: shuffle([w.w, ...shuffle(others.map(x => x.w)).slice(0, 3)]).map(v => ({
+            v
+          }))
+        };
+      }
+      if (t === "s" || t === "a") {
+        const good = t === "s" ? s.syn : s.ant,
+          trap = t === "s" ? s.ant : s.syn,
+          ans = cue;
+        const ban = new Set([...synAll(w), ...antAll(w), w.w]);
+        const rest = shuffle(others.flatMap(x => [x.w, ...synAll(x), ...antAll(x)])).filter(x => !ban.has(x));
+        const d = [...(trap.length ? [pick(trap)] : []), ...rest].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+        const q = t === "s" ? `Which word could replace <mark>${esc(word)}</mark> and keep the <span class="k s">same meaning</span>?` : `Which word means the <span class="k a">opposite</span> of <mark>${esc(word)}</mark>?`;
+        return {
+          card,
+          type: "mc",
+          tag: t === "s" ? "= 유의어" : "≠ 반의어",
+          html: `<div class="q">${q}${spk(w.w)}</div>${b ? sentB(b) : ""}`,
+          ans,
+          opts: shuffle([ans, ...d]).map(v => ({
+            v
+          }))
+        };
+      }
+      // rs / ra: 유의어·반의어가 문제의 주인공
+      const rel = t === "rs" ? "syn" : "ant";
+      const q = t === "rs" ? `Fill in the blank with a word that means the <span class="k s">same</span> as <span class="cue s">${esc(cue)}</span>.` : `Fill in the blank with a word that means the <span class="k a">opposite</span> of <span class="cue a">${esc(cue)}</span>.`;
+      const head = `<div class="q">${q}${spk(cue)}</div>${sentQ(b)}`;
+      if (hard) return {
+        card,
+        type: "t",
+        tag: t === "rs" ? "= 유의어 · 철자" : "≠ 반의어 · 철자",
+        html: head + `<div class="pos">${esc(w.w[0])}… 로 시작 · 문장에 맞는 모양으로 쓰세요</div>`,
+        ans: [b.form]
+      };
+      const okWords = others.filter(x => !x.senses.some(z => (z[rel] || []).includes(cue)));
+      return {
+        card,
+        type: "mc",
+        tag: t === "rs" ? "= 유의어" : "≠ 반의어",
+        html: head,
+        ans: w.w,
+        opts: shuffle([w.w, ...shuffle(okWords.map(x => x.w)).slice(0, 3)]).map(v => ({
+          v
+        }))
+      };
+    }
+  }
+
+  // ---------- 학습 세션: 맞혀야 넘어감, 틀리면 다시 나옴 ----------
+  let S = null;
+  function startSession(cards, mode) {
+    const pool = allWords();
+    S = {
+      mode,
+      q: cards,
+      pool,
+      done: 0,
+      total: cards.length,
+      combo: 0,
+      right: 0,
+      wrong: 0,
+      firstTry: 0,
+      lapsed: new Set(),
+      xp: 0
+    };
+    next();
+  }
+  function startSrs() {
+    renderTop();
+    const pl = todayPlan(),
+      due = shuffle(pl.due),
+      fresh = pl.fresh;
+    if (!due.length && !fresh.length) {
+      $("#view").innerHTML = `<div class="card"><div class="empty"><b>오늘 몫 끝!</b>모은 꽃씨로 정원을 가꿔 보세요. 내일 또 만나요!<div class="row"><button class="btn main" id="gf">내 정원 가꾸기</button><button class="btn" id="gc">이번 주 단어 점검 15문제</button></div></div></div>`;
+      $("#gf").onclick = () => show("garden");
+      $("#gc").onclick = startCheck;
+      return;
+    }
+    startSession(orderQ(shuffle([...due, ...fresh])), "srs");
+  }
+  function startCheck() {
+    renderTop();
+    const newest = curU();
+    const cs = newest.words.map(w => Object.assign({}, norm(w), {
+      u: newest.n
+    })).flatMap(cardsOf).filter(c => P.cards[c.id]);
+    if (cs.length < 4) {
+      toast("아직 이번 주 카드를 충분히 배우지 않았어요.");
+      return;
+    }
+    const ord = shuffle(cs).sort((a, b) => (P.cards[b.id].l || 0) - (P.cards[a.id].l || 0));
+    startSession(shuffle(ord.slice(0, 15)), "check");
+  }
+  function next() {
+    renderTop();
+    S.cur = S.q.shift();
+    if (!S.cur) return finish();
+    S.Q = makeQ(S.cur, S.pool);
+    draw();
+  }
+  function draw(res) {
+    const Q = S.Q,
+      w = Q.card.w;
+    const opts = Q.type === "mc" ? `<div class="opts">${Q.opts.map((o, i) => `<button class="opt ${res ? o.v === Q.ans ? "right" : i === res.pick ? "wrong" : "" : ""}" data-o="${i}" ${res ? "disabled" : ""}><b>${i + 1}</b>${esc(o.v)}${o.ko ? `<span class="ko">${esc(o.ko)}</span>` : ""}</button>`).join("")}</div>` : `<form id="tf" style="margin-top:14px"><input type="text" id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 쓰세요" ${res ? `disabled value="${esc(res.v)}"` : ""}></form>${res ? "" : `<div class="row"><button class="btn main" form="tf">확인</button></div>`}`;
+    const banner = res ? `<div class="fb ${res.ok ? "ok" : "no"}"><div class="fbt">${res.ok ? `정답!` : `틀렸어요`}</div><div class="fbs">${res.ok ? `+${res.gain} XP · 꽃씨 +${Q.type === "t" ? 3 : 2}${S.combo >= 3 ? ` · ${S.combo} 콤보` : ""}` : `−15 XP · 정답: <b>${esc(Q.type === "mc" ? Q.ans : Q.ans[0])}</b> · 이 카드는 곧 다시 나와요`}</div><button class="btn main" id="nx">다음 (Enter)</button></div>` : "";
+    const fb = res ? `<div class="back"><div class="word" style="font-size:28px">${esc(w.w)} ${spk(w.w)}</div>${w.senses.length > 1 ? `<p class="note" style="margin:0">이 단어는 뜻이 ${w.senses.length}개예요. 이번 문제는 ${Q.card.k + 1}번 뜻이에요.</p>` : ""}${w.senses.map((z, i) => `<div class="${w.senses.length > 1 ? i === Q.card.k ? "cur" : "dim" : ""}">${senseHtml(z, i, w.senses.length)}</div>`).join("")}</div><div class="row"><button class="btn main nx2">다음</button></div>` : "";
+    $("#view").innerHTML = `<div class="bar"><div style="width:${S.done / S.total * 100}%"></div></div>
+  <div class="card ${res ? res.ok ? "good" : "bad" : ""}"><span class="tag ${Q.card.t[Q.card.t.length - 1]}">${esc(Q.tag)} · Unit ${esc(w.u)}</span>${S.combo >= 2 ? `<span class="combo">${S.combo} 콤보</span>` : ""}
+  ${res && res.ok ? `<span class="float" style="color:var(--ok)">+${res.gain}</span>` : res ? `<span class="float" style="color:var(--ant)">−15</span>` : ""}
+  ${banner}${Q.html}${opts}${fb}<div class="grow"></div></div><p class="note">남은 카드 ${S.q.length + 1} · 맞힌 카드 ${S.done}/${S.total} · 보기 번호 1~4로도 고를 수 있어요</p>`;
+    if (res) {
+      $("#nx").onclick = next;
+      for (const x of document.querySelectorAll(".nx2")) x.onclick = next;
+      const cd = document.querySelector("#view .card");
+      try {
+        cd.scrollIntoView({
+          block: "start"
+        });
+        window.scrollBy(0, -16);
+      } catch (e) {}
+      try {
+        $("#nx").focus({
+          preventScroll: true
+        });
+      } catch (e) {}
+      return;
+    }
+    if (Q.type === "mc") for (const b of document.querySelectorAll("[data-o]")) b.onclick = () => answer(+b.dataset.o);else {
+      $("#ti").focus();
+      $("#tf").onsubmit = e => {
+        e.preventDefault();
+        const v = $("#ti").value.trim();
+        if (v) answer(v);
+      };
+    }
+  }
+  function answer(x) {
+    const Q = S.Q,
+      c = Q.card;
+    let ok,
+      pick = null,
+      v = "";
+    if (Q.type === "mc") {
+      pick = x;
+      ok = Q.opts[x].v === Q.ans;
+    } else {
+      v = x;
+      ok = Q.ans.some(a => a.toLowerCase() === v.toLowerCase());
+    }
+    if (!P.snap || P.snap.day !== today()) P.snap = {
+      day: today(),
+      cards: JSON.parse(JSON.stringify(P.cards)),
+      newDone: P.newDone || 0,
+      xp: P.xp,
+      cnt: Object.assign({}, P.cnt),
+      best: P.best || 0
+    };
+    const wasWilt = wilted(),
+      st0 = G().items.map(stageOfItem);
+    touchStreak();
+    let gain = 0;
+    if (ok) {
+      S.combo++;
+      S.right++;
+      P.best = Math.max(P.best || 0, S.combo);
+      P.cnt.ok++;
+      if (Q.v === "s" || Q.v === "rs") P.cnt.s++;
+      if (Q.v === "a" || Q.v === "ra") P.cnt.a++;
+      if (Q.v === "c") P.cnt.c++;
+      if (Q.type === "t") P.cnt.t++;
+      gain = (Q.type === "t" ? 15 : 10) + Math.min(10, Math.max(0, S.combo - 1) * 2);
+      addXp(gain);
+      G().seeds += Q.type === "t" ? 3 : 2;
+      S.seeds = (S.seeds || 0) + (Q.type === "t" ? 3 : 2);
+      S.xp += gain;
+      S.done++;
+      P.doneToday = (P.doneToday || 0) + 1;
+      if (S.mode === "srs" && P.plan && !(P.planDone || []).includes(c.id)) P.planDone = [...(P.planDone || []), c.id];
+      if (!S.lapsed.has(c.id)) S.firstTry++;
+      schedule(c.id, true, S.lapsed.has(c.id));
+      beep(true);
+      speak(c.w.w);
+    } else {
+      S.miss = S.miss || {};
+      S.miss[c.id] = (S.miss[c.id] || 0) + 1;
+      S.combo = 0;
+      S.wrong++;
+      addXp(-15);
+      S.xp -= 15;
+      S.lapsed.add(c.id);
+      schedule(c.id, false);
+      S.q.splice(Math.min(S.q.length, 3), 0, c);
+      beep(false);
+    }
+    checkBadges();
+    save();
+    renderTop();
+    draw({
+      ok,
+      pick,
+      v,
+      gain
+    });
+    gardenNews(st0, wasWilt);
+  }
+  const jo = (w, a, b) => {
+    const c = w.charCodeAt(w.length - 1);
+    return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b;
+  };
+  function growMsg(k, st) {
+    const n = k.n;
+    if (k.t === "flower") return st === 1 ? `${n} 씨앗에서 싹이 났어요!` : st === 2 ? `${n}${jo(n, "에", "에")} 봉오리가 맺혔어요!` : `${n}${jo(n, "이", "가")} 활짝 피었어요!`;
+    if (st === 1) return `${n} 씨앗에서 새싹이 돋았어요!`;
+    if (st === 2) return `${n}${jo(n, "이", "가")} 쑥쑥 자랐어요!`;
+    return k.id === "apple" ? "사과나무에 빨간 사과가 열렸어요!" : k.id === "cherry" ? "벚나무에 벚꽃이 활짝 피었어요!" : `${n}${jo(n, "이", "가")} 다 자랐어요!`;
+  }
+  let popQ = [],
+    popT = null;
+  function gardenNews(st0, wasWilt) {
+    const g = G(),
+      news = [];
+    if (wasWilt && !wilted() && g.items.length) news.push({
+      html: `<svg viewBox="-40 -105 80 110">${art("daisy", 3)}</svg>`,
+      t: "정원이 다시 살아났어요!"
+    });
+    g.items.forEach((it, i) => {
+      const st = stageOfItem(it);
+      if (st0[i] != null && st > st0[i]) {
+        const k = kindOf(it);
+        news.push({
+          html: `<svg viewBox="${k.t === "flower" ? "-40 -105 80 110" : "-60 -160 120 168"}">${art(k.id, st)}</svg>`,
+          t: growMsg(k, st)
+        });
+      }
+    });
+    if (!news.length) return;
+    if (news.length > 2) {
+      const more = news.length - 1;
+      news.splice(1);
+      news[0].t += ` (그 밖에 ${more}개도 자랐어요)`;
+    }
+    popQ.push(...news);
+    if (!popT) nextPop();
+  }
+  function nextPop() {
+    var _document$querySelect2;
+    (_document$querySelect2 = document.querySelector(".gpop")) === null || _document$querySelect2 === void 0 || _document$querySelect2.remove();
+    const n = popQ.shift();
+    if (!n) {
+      popT = null;
+      return;
+    }
+    const d = document.createElement("div");
+    d.className = "gpop";
+    d.innerHTML = `${n.html}<div><b>${esc(n.t)}</b><small>내 정원에 가서 확인해 봐요</small></div>`;
+    d.onclick = () => {
+      clearTimeout(popT);
+      nextPop();
+    };
+    document.body.append(d);
+    popT = setTimeout(nextPop, 3200);
+  }
+  function finish() {
+    if (S.wrong === 0 && S.total >= 20) P.cnt.perfect++;
+    checkBadges();
+    save();
+    renderTop();
+    $("#view").innerHTML = `<div class="card good"><span class="tag">결과</span><p class="q" style="margin-top:10px">한 번에 맞힌 카드</p><div class="word">${S.firstTry}장</div><p>오늘 푼 카드 ${S.total}장 · 틀린 뒤 다시 풀어서 맞힌 카드 ${S.total - S.firstTry}장</p>
+  <p>이번 판 XP <b>${S.xp >= 0 ? "+" : ""}${S.xp}</b> · 꽃씨 <b>+${S.seeds || 0}</b> · 틀린 횟수 ${S.wrong} · 최고 콤보 ${P.best}</p><p class="note">틀렸던 카드는 모두 맞힐 때까지 다시 풀었어요. 내일 또 나와요.</p>
+  <div class="grow"></div><div class="row"><button class="btn main" id="ag">정원 가꾸러 가기</button><button class="btn" id="bg">${S.mode === "check" ? "점검 한 번 더" : "오늘의 학습 계속"}</button></div></div>`;
+    $("#ag").onclick = () => show("garden");
+    $("#bg").onclick = S.mode === "check" ? startCheck : () => show("srs");
+  }
+  document.addEventListener("keydown", e => {
+    if (!S || view !== "srs") return;
+    if (e.key === "Enter" && $("#nx") && e.target.id !== "ti") {
+      e.preventDefault();
+      next();
+    } else if (/^[1-4]$/.test(e.key) && !/INPUT|TEXTAREA/.test(e.target.tagName)) {
+      const b = document.querySelector(`[data-o="${+e.key - 1}"]:not([disabled])`);
+      if (b) b.click();
+    }
+  });
+
+  // ---------- 내 정원 ----------
+  let tool = null;
+  function G() {
+    if (!P.garden) P.garden = {
+      seeds: 20 + (P.cnt.ok || 0) * 2,
+      items: []
+    };
+    for (const [n, i] of P.garden.items.entries()) if (i.x == null) {
+      const R = [{
+        y: 300,
+        s: .6
+      }, {
+        y: 370,
+        s: .72
+      }, {
+        y: 455,
+        s: .86
+      }, {
+        y: 550,
+        s: 1.02
+      }][i.r || 0];
+      i.x = Math.round(500 + ((i.c || 0) - 2.5) * 155 * R.s + (rnd(n) - .5) * 40);
+      i.y = Math.round(R.y + (rnd(n + 5) - .5) * 30);
+      delete i.r;
+      delete i.c;
+    }
+    return P.garden;
+  }
+  const ITEMS = [{
+    id: "daisy",
+    n: "데이지",
+    p: 10,
+    lv: 1,
+    t: "flower"
+  }, {
+    id: "tulip",
+    n: "튤립",
+    p: 15,
+    lv: 1,
+    t: "flower"
+  }, {
+    id: "lavender",
+    n: "라벤더",
+    p: 15,
+    lv: 2,
+    t: "flower"
+  }, {
+    id: "sunflower",
+    n: "해바라기",
+    p: 20,
+    lv: 2,
+    t: "flower"
+  }, {
+    id: "rose",
+    n: "장미",
+    p: 25,
+    lv: 3,
+    t: "flower"
+  }, {
+    id: "pine",
+    n: "소나무",
+    p: 60,
+    lv: 4,
+    t: "tree"
+  }, {
+    id: "apple",
+    n: "사과나무",
+    p: 80,
+    lv: 5,
+    t: "tree"
+  }, {
+    id: "cherry",
+    n: "벚나무",
+    p: 100,
+    lv: 7,
+    t: "tree"
+  }, {
+    id: "rock",
+    n: "돌",
+    p: 5,
+    lv: 1,
+    t: "deco"
+  }, {
+    id: "mushroom",
+    n: "버섯",
+    p: 8,
+    lv: 1,
+    t: "deco"
+  }, {
+    id: "bench",
+    n: "벤치",
+    p: 30,
+    lv: 3,
+    t: "deco"
+  }, {
+    id: "birdhouse",
+    n: "새집",
+    p: 35,
+    lv: 4,
+    t: "deco"
+  }, {
+    id: "lantern",
+    n: "정원 등",
+    p: 30,
+    lv: 5,
+    t: "deco"
+  }, {
+    id: "pond",
+    n: "연못",
+    p: 60,
+    lv: 6,
+    t: "deco"
+  }, {
+    id: "fountain",
+    n: "분수",
+    p: 150,
+    lv: 10,
+    t: "deco"
+  }, {
+    id: "dandelion",
+    n: "민들레",
+    p: 12,
+    lv: 1,
+    t: "flower"
+  }, {
+    id: "cosmos",
+    n: "코스모스",
+    p: 20,
+    lv: 1,
+    t: "flower"
+  }, {
+    id: "hydrangea",
+    n: "수국",
+    p: 35,
+    lv: 3,
+    t: "flower"
+  }, {
+    id: "lily",
+    n: "백합",
+    p: 30,
+    lv: 4,
+    t: "flower"
+  }, {
+    id: "hibiscus",
+    n: "무궁화",
+    p: 45,
+    lv: 6,
+    t: "flower"
+  }, {
+    id: "ginkgo",
+    n: "은행나무",
+    p: 90,
+    lv: 5,
+    t: "tree"
+  }, {
+    id: "maple",
+    n: "단풍나무",
+    p: 100,
+    lv: 6,
+    t: "tree"
+  }, {
+    id: "orange",
+    n: "귤나무",
+    p: 110,
+    lv: 8,
+    t: "tree"
+  }, {
+    id: "palm",
+    n: "야자수",
+    p: 120,
+    lv: 9,
+    t: "tree"
+  }, {
+    id: "snowman",
+    n: "눈사람",
+    p: 30,
+    lv: 1,
+    t: "deco"
+  }, {
+    id: "mailbox",
+    n: "우체통",
+    p: 25,
+    lv: 1,
+    t: "deco"
+  }, {
+    id: "rabbit",
+    n: "토끼",
+    p: 40,
+    lv: 2,
+    t: "deco",
+    a: 1
+  }, {
+    id: "duck",
+    n: "오리",
+    p: 40,
+    lv: 2,
+    t: "deco",
+    a: 1
+  }, {
+    id: "cat",
+    n: "고양이",
+    p: 50,
+    lv: 3,
+    t: "deco",
+    a: 1
+  }, {
+    id: "scarecrow",
+    n: "허수아비",
+    p: 50,
+    lv: 3,
+    t: "deco"
+  }, {
+    id: "dog",
+    n: "강아지",
+    p: 60,
+    lv: 4,
+    t: "deco",
+    a: 1
+  }, {
+    id: "swing",
+    n: "그네",
+    p: 80,
+    lv: 5,
+    t: "deco",
+    big: 1
+  }, {
+    id: "arch",
+    n: "꽃 아치",
+    p: 70,
+    lv: 5,
+    t: "deco",
+    big: 1
+  }, {
+    id: "bridge",
+    n: "나무다리",
+    p: 90,
+    lv: 6,
+    t: "deco",
+    big: 1
+  }, {
+    id: "windmill",
+    n: "풍차",
+    p: 180,
+    lv: 7,
+    t: "deco",
+    big: 1
+  }, {
+    id: "cottage",
+    n: "작은 집",
+    p: 200,
+    lv: 8,
+    t: "deco",
+    big: 1
+  }];
+  const ZONES = [{
+    id: 0,
+    n: "앞마당",
+    p: 0
+  }, {
+    id: 1,
+    n: "연못 정원",
+    p: 150
+  }, {
+    id: 2,
+    n: "숲속 정원",
+    p: 250
+  }, {
+    id: 3,
+    n: "언덕 꽃밭",
+    p: 400
+  }];
+  let gz = 0;
+  const zoneOpen = z => z === 0 || (G().zones || []).includes(z);
+  const kindOf = i => ITEMS.find(x => x.id === i.k) || ITEMS[0];
+  const STEPS = {
+      flower: [5, 15, 30],
+      tree: [10, 40, 80]
+    },
+    STN = ["씨앗", "새싹", "봉오리", "활짝"];
+  function stageOfItem(i) {
+    const k = kindOf(i);
+    if (k.t === "deco") return 3;
+    const d = (P.cnt.ok || 0) - i.at;
+    return STEPS[k.t].filter(x => d >= x).length;
+  }
+  function toNext(i) {
+    const k = kindOf(i);
+    if (k.t === "deco") return 0;
+    const d = (P.cnt.ok || 0) - i.at,
+      nx = STEPS[k.t].find(x => d < x);
+    return nx == null ? 0 : nx - d;
+  }
+  function wilted() {
+    if (!P.last) return false;
+    return (NOW() - new Date(P.last + "T00:00:00").getTime()) / DAY >= 2;
+  }
+  const LEAF = "#4cb35d",
+    STEM = "#3a9a4a";
+  const stem = (h, lf = true) => `<path d="M0 0 V-${h}" stroke="${STEM}" stroke-width="4" stroke-linecap="round"/>` + (lf ? `<path d="M0 -${h * .35} q-16 -2 -18 -14 q14 0 18 14z" fill="${LEAF}"/><path d="M0 -${h * .55} q16 -2 18 -14 q-14 0 -18 14z" fill="${LEAF}"/>` : "");
+  const sprout = `<g transform="scale(1.5)"><path d="M0 0 V-16" stroke="${STEM}" stroke-width="4" stroke-linecap="round"/><path d="M0 -10 q-14 -2 -16 -14 q12 0 16 14z" fill="${LEAF}"/><path d="M0 -14 q14 -2 16 -14 q-12 0 -16 14z" fill="${LEAF}"/></g>`;
+  const ring = (n, r, cy, rx, ry, col, rot0 = 0) => Array.from({
+    length: n
+  }, (_, i) => `<ellipse cx="0" cy="${-r}" rx="${rx}" ry="${ry}" fill="${col}" transform="translate(0 ${cy}) rotate(${rot0 + i * 360 / n})"/>`).join("");
+  const COL = {
+    daisy: "#fff",
+    tulip: "#e8456b",
+    lavender: "#9b6ad6",
+    sunflower: "#ffc21a",
+    rose: "#d3264f",
+    pine: "#2f7d3b",
+    apple: "#e53935",
+    cherry: "#f39bb5",
+    dandelion: "#ffd02a",
+    cosmos: "#f48fb1",
+    hydrangea: "#7fa6ff",
+    lily: "#fff",
+    hibiscus: "#f8a5c2",
+    ginkgo: "#ffcc33",
+    maple: "#e5533d",
+    orange: "#ff9800",
+    palm: "#3a9a4a"
+  };
+  function art(k, st) {
+    var _ITEMS$find, _ITEMS$find2;
+    if (st === 0) return `<ellipse cx="0" cy="-3" rx="24" ry="10" fill="#6b4226"/><ellipse cx="-4" cy="-6" rx="16" ry="5" fill="#8a5a33"/><circle cx="-8" cy="-7" r="2" fill="#d9b68a"/><circle cx="2" cy="-6" r="2" fill="#d9b68a"/><rect x="16" y="-46" width="5" height="42" fill="#a0652f"/><rect x="-14" y="-74" width="66" height="30" rx="5" fill="#fffaf0" stroke="#a0652f" stroke-width="2.5"/><circle cx="-2" cy="-59" r="7" fill="${COL[k] || "#4cb35d"}" stroke="#0002"/><text x="27" y="-53.5" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="${(((_ITEMS$find = ITEMS.find(x => x.id === k)) === null || _ITEMS$find === void 0 ? void 0 : _ITEMS$find.n) || "").length > 3 ? 11 : 14}" fill="#5b3a1f">${esc(((_ITEMS$find2 = ITEMS.find(x => x.id === k)) === null || _ITEMS$find2 === void 0 ? void 0 : _ITEMS$find2.n) || "")}</text>`;
+    if (k === "daisy") return st === 1 ? sprout : stem(40) + (st === 2 ? `<circle cy="-44" r="7" fill="#9fd98b"/>` : ring(10, 11, -46, 5, 10, "#fff") + `<circle cy="-46" r="7" fill="#ffc83d"/>`);
+    if (k === "tulip") {
+      const c = ["#e8456b", "#ff8a3d", "#b44fd6"][0];
+      return st === 1 ? sprout : stem(44) + (st === 2 ? `<ellipse cy="-52" rx="8" ry="12" fill="${c}"/>` : `<path d="M-14 -62 q0 22 14 22 q14 0 14 -22 l-7 8 -7 -10 -7 10z" fill="${c}"/>`);
+    }
+    if (k === "lavender") {
+      if (st === 1) return sprout;
+      const sp = (x, h) => `<path d="M${x} 0 Q${x} ${-h / 2} ${x * 1.4} -${h}" stroke="${STEM}" stroke-width="3" fill="none"/>` + (st === 3 ? Array.from({
+        length: 6
+      }, (_, i) => `<ellipse cx="${x * 1.4}" cy="${-h + i * 6}" rx="4" ry="4" fill="${i % 2 ? "#9b6ad6" : "#b48ae6"}"/>`).join("") : `<ellipse cx="${x * 1.4}" cy="${-h + 8}" rx="3" ry="9" fill="#8fbf7a"/>`);
+      return sp(-8, 48) + sp(0, 58) + sp(8, 46);
+    }
+    if (k === "sunflower") return st === 1 ? sprout : stem(st === 2 ? 60 : 86) + (st === 2 ? `<circle cy="-64" r="10" fill="#8fbf5a"/>` : ring(14, 18, -92, 6, 13, "#ffc21a") + `<circle cy="-92" r="13" fill="#7a4a1e"/><circle cy="-92" r="8" fill="#5c3412"/>`);
+    if (k === "rose") return st === 1 ? sprout : stem(46) + (st === 2 ? `<ellipse cy="-52" rx="7" ry="10" fill="#c8325a"/>` : `<circle cy="-54" r="13" fill="#d3264f"/><circle cx="-4" cy="-56" r="8" fill="#e8456b"/><path d="M-4 -58 a5 5 0 1 1 6 4" stroke="#a01c3c" stroke-width="2" fill="none"/>`);
+    const trunk = (h, w) => `<path d="M-${w} 0 L-${w * .6} -${h} L${w * .6} -${h} L${w} 0z" fill="#8a5a33"/>`;
+    if (k === "pine") {
+      if (st === 1) return trunk(14, 3) + `<path d="M0 -40 L12 -12 H-12z" fill="#2f7d3b"/>`;
+      const s = st === 2 ? .65 : 1;
+      return `<g transform="scale(${s})">${trunk(20, 7)}<path d="M0 -150 L30 -90 H-30z" fill="#2f7d3b"/><path d="M0 -120 L40 -55 H-40z" fill="#2a6e34"/><path d="M0 -85 L50 -18 H-50z" fill="#24602d"/></g>`;
+    }
+    if (k === "apple" || k === "cherry") {
+      const c1 = k === "apple" ? "#4cb35d" : "#f7b6c8",
+        c2 = k === "apple" ? "#3a9a4a" : "#f39bb5";
+      if (st === 1) return trunk(26, 3) + `<circle cy="-34" r="12" fill="${c1}"/>`;
+      const s = st === 2 ? .65 : 1;
+      return `<g transform="scale(${s})">${trunk(70, 9)}<circle cx="-30" cy="-90" r="32" fill="${c2}"/><circle cx="30" cy="-90" r="32" fill="${c2}"/><circle cy="-118" r="40" fill="${c1}"/><circle cx="-14" cy="-96" r="28" fill="${c1}"/>` + (st === 3 ? k === "apple" ? [[-30, -96], [22, -120], [30, -84], [-6, -132], [-40, -74], [6, -92]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#e53935"/>`).join("") : [[-50, -2], [40, -1], [-20, 0], [58, -3], [-62, -4], [24, 1]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="2.5" fill="#f7b6c8"/>`).join("") + `<circle cx="10" cy="-140" r="16" fill="#fff0f5" opacity=".7"/><circle cx="-34" cy="-104" r="9" fill="#fff0f5" opacity=".6"/>` + Array.from({
+        length: 0
+      }, (_, i) => {
+        const x = -60 + i * 37 % 120,
+          y = -150 + i * 53 % 70,
+          d = (3.5 + i % 4 * .8).toFixed(1);
+        return `<path class="petal" style="animation-duration:${d}s;animation-delay:-${(i * .55).toFixed(2)}s" d="M${x} ${y} q-4 -5 0 -8 q4 3 0 8z" fill="${i % 3 ? "#f7b6c8" : "#ffe1ea"}"/>`;
+      }).join("") : "") + `</g>`;
+    }
+    if (k === "rock") return `<ellipse cx="-6" cy="-10" rx="22" ry="14" fill="#9aa1a6"/><ellipse cx="12" cy="-6" rx="14" ry="9" fill="#b7bcc0"/>`;
+    if (k === "mushroom") return `<rect x="-5" y="-22" width="10" height="22" rx="4" fill="#f3e6d8"/><path d="M-20 -20 q20 -30 40 0z" fill="#e53935"/><circle cx="-8" cy="-28" r="3" fill="#fff"/><circle cx="6" cy="-32" r="3.5" fill="#fff"/>`;
+    if (k === "bench") return `<rect x="-44" y="-30" width="88" height="8" rx="3" fill="#a0652f"/><rect x="-44" y="-50" width="88" height="7" rx="3" fill="#b8763a"/><rect x="-44" y="-40" width="88" height="7" rx="3" fill="#b8763a"/><rect x="-38" y="-24" width="6" height="24" fill="#5b3a1f"/><rect x="32" y="-24" width="6" height="24" fill="#5b3a1f"/>`;
+    if (k === "birdhouse") return `<rect x="-3" y="-80" width="6" height="80" fill="#8a5a33"/><rect x="-18" y="-112" width="36" height="34" fill="#4fa3d1"/><path d="M-24 -110 L0 -132 L24 -110z" fill="#c8325a"/><circle cy="-96" r="6" fill="#1d1a17"/>`;
+    if (k === "lantern") return `<rect x="-3" y="-90" width="6" height="90" fill="#3b3b3b"/><rect x="-12" y="-114" width="24" height="26" rx="3" fill="#ffe9a8" stroke="#3b3b3b" stroke-width="3"/><path d="M-16 -114 L0 -126 L16 -114z" fill="#3b3b3b"/><circle cy="-101" r="26" fill="#ffd54f" opacity=".25"/>`;
+    if (k === "pond") return `<ellipse cy="-6" rx="62" ry="20" fill="#6fa9c9"/><ellipse cy="-8" rx="54" ry="15" fill="#8fd0ef"/><ellipse cx="-20" cy="-10" rx="10" ry="4" fill="#4cb35d"/><ellipse cx="18" cy="-6" rx="8" ry="3" fill="#4cb35d"/><circle cx="20" cy="-8" r="3" fill="#f39bb5"/>`;
+    if (k === "fountain") return `<ellipse cy="-8" rx="56" ry="16" fill="#b7bcc0"/><ellipse cy="-12" rx="46" ry="11" fill="#8fd0ef"/><rect x="-6" y="-60" width="12" height="50" fill="#b7bcc0"/><ellipse cy="-60" rx="22" ry="6" fill="#9aa1a6"/><path d="M0 -62 q-26 -40 -40 30 M0 -62 q26 -40 40 30" stroke="#8fd0ef" stroke-width="4" fill="none"/>`;
+    const thin = (x, h) => `<path d="M0 0 Q${x * .3} ${-h * .5} ${x} ${-h}" stroke="${STEM}" stroke-width="3" fill="none"/>`;
+    const bush = (c1, c2) => `<circle cx="-16" cy="-16" r="16" fill="${c2}"/><circle cx="16" cy="-16" r="16" fill="${c2}"/><circle cy="-28" r="20" fill="${c1}"/>`;
+    if (k === "dandelion") {
+      if (st === 1) return sprout;
+      const lv = `<path d="M0 -2 q-22 -2 -26 -12 l6 2 -4 -6 8 4 -2 -6 18 16z" fill="${LEAF}"/><path d="M0 -2 q22 -2 26 -12 l-6 2 4 -6 -8 4 2 -6 -18 16z" fill="${LEAF}"/>`;
+      return lv + `<path d="M0 0 V-${st === 2 ? 30 : 38}" stroke="${STEM}" stroke-width="3"/>` + (st === 2 ? ring(12, 7, -32, 3, 6, "#ffd02a") + `<circle cy="-32" r="4" fill="#f5b400"/>` : `<circle cy="-48" r="15" fill="#fff" stroke="#c9c9c9" stroke-width="1.5"/>` + Array.from({
+        length: 12
+      }, (_, i) => {
+        const a = i * Math.PI / 6;
+        return `<path d="M0 -48 L${(Math.cos(a) * 14).toFixed(1)} ${(-48 + Math.sin(a) * 14).toFixed(1)}" stroke="#bdbdbd" stroke-width="1"/>`;
+      }).join("") + `<circle cy="-48" r="3" fill="#a1887f"/>`);
+    }
+    if (k === "cosmos") {
+      if (st === 1) return sprout;
+      if (st === 2) return thin(0, 58) + thin(12, 40) + `<circle cy="-60" r="5" fill="#f8bbd0"/><circle cx="12" cy="-42" r="4" fill="#9fd98b"/>`;
+      const fl = (x, y, r, c) => `<g transform="translate(${x} 0)">${ring(8, r, y, r * .45, r * .85, c)}<circle cy="${y}" r="${r * .4}" fill="#ffc83d"/></g>`;
+      return thin(0, 64) + thin(14, 44) + thin(-10, 36) + fl(0, -64, 11, "#f48fb1") + fl(14, -44, 9, "#f8bbd0") + fl(-10, -36, 8, "#ec407a");
+    }
+    if (k === "hydrangea") {
+      if (st === 1) return sprout;
+      if (st === 2) return bush(LEAF, "#3a9a4a");
+      return bush(LEAF, "#3a9a4a") + [[-16, -26, "#7fa6ff"], [14, -30, "#a78bfa"], [0, -46, "#90caf9"]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}"/>` + [[-5, -4], [5, -3], [0, 5], [-6, 5], [6, 5]].map(([a, b]) => `<circle cx="${x + a}" cy="${y + b}" r="3" fill="#fff" opacity=".55"/>`).join("")).join("");
+    }
+    if (k === "lily") {
+      if (st === 1) return sprout;
+      if (st === 2) return stem(50) + `<ellipse cy="-62" rx="5" ry="14" fill="#e8f5e9" stroke="#a5d6a7" stroke-width="1.5"/>`;
+      const pt = r => `<path d="M0 -52 q-8 -22 0 -34 q8 12 0 34z" fill="#fff" stroke="#d7d7d7" stroke-width="1.2" transform="rotate(${r} 0 -52)"/>`;
+      return stem(52) + pt(-55) + pt(55) + pt(-20) + pt(20) + pt(0) + `<path d="M0 -54 l-5 -16 M0 -54 l5 -16 M0 -54 v-18" stroke="#ff8f00" stroke-width="2"/>`;
+    }
+    if (k === "hibiscus") {
+      if (st === 1) return sprout;
+      if (st === 2) return bush(LEAF, "#2f7d3b");
+      const fl = (x, y) => `<g transform="translate(${x} 0)">${ring(5, 8, y, 7, 8, "#f8a5c2")}<circle cy="${y}" r="3.5" fill="#b0174f"/></g>`;
+      return bush(LEAF, "#2f7d3b") + fl(-14, -22) + fl(14, -26) + fl(0, -42);
+    }
+    if (k === "ginkgo" || k === "maple" || k === "orange") {
+      const c1 = {
+          ginkgo: "#ffcc33",
+          maple: "#e5533d",
+          orange: "#4cb35d"
+        }[k],
+        c2 = {
+          ginkgo: "#f5b400",
+          maple: "#c63d2a",
+          orange: "#3a9a4a"
+        }[k];
+      if (st === 1) return trunk(26, 3) + `<circle cy="-34" r="12" fill="#7cc35a"/>`;
+      const s = st === 2 ? .65 : 1,
+        a = st === 3 ? c1 : "#7cc35a",
+        b = st === 3 ? c2 : "#5fae55";
+      let o = `<g transform="scale(${s})">${trunk(70, 9)}`;
+      o += `<circle cx="-30" cy="-92" r="30" fill="${b}"/><circle cx="30" cy="-92" r="30" fill="${b}"/><circle cy="-120" r="38" fill="${a}"/><circle cx="-12" cy="-98" r="26" fill="${a}"/>`;
+      if (st === 3 && k === "orange") o += [[-30, -96], [22, -120], [30, -84], [-6, -132], [-40, -74], [6, -92], [38, -104]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#ff9800"/>`).join("");
+      if (st === 3 && k === "maple") o += [[-46, -4], [36, -2], [-14, 0], [54, -3]].map(([x, y]) => `<path d="M${x} ${y} l4 -6 l4 6 l-4 2z" fill="#e5533d"/>`).join("");
+      if (st === 3 && k === "ginkgo") o += [[-50, -2], [40, -1], [-20, 0], [58, -3], [10, 1]].map(([x, y]) => `<path d="M${x} ${y} q5 -8 10 0z" fill="#ffcc33"/>`).join("");
+      return o + `</g>`;
+    }
+    if (k === "palm") {
+      if (st === 1) return `<path d="M0 0 V-20" stroke="#9a6a3a" stroke-width="5"/>` + [-40, 0, 40].map(r => `<path d="M0 -20 q-16 -8 -26 4 q12 -12 26 -4z" fill="#3a9a4a" transform="rotate(${r} 0 -20)"/>`).join("");
+      const s = st === 2 ? .65 : 1;
+      let o = `<g transform="scale(${s})"><path d="M0 0 Q-10 -70 12 -130" stroke="#9a6a3a" stroke-width="12" fill="none" stroke-linecap="round"/>`;
+      o += [-150, -115, -75, -30, 10, 45].map(r => `<path d="M12 -130 q-38 -14 -64 14 q30 -24 64 -8z" fill="${r % 2 ? "#3a9a4a" : "#2f7d3b"}" transform="rotate(${r + 90} 12 -130)"/>`).join("");
+      if (st === 3) o += `<circle cx="6" cy="-122" r="7" fill="#6b4226"/><circle cx="18" cy="-120" r="7" fill="#6b4226"/>`;
+      return o + `</g>`;
+    }
+    if (k === "snowman") return `<circle cy="-18" r="18" fill="#fff" stroke="#b0bec5" stroke-width="2"/><circle cy="-48" r="13" fill="#fff" stroke="#b0bec5" stroke-width="2"/><rect x="-10" y="-76" width="20" height="16" fill="#37474f"/><rect x="-15" y="-62" width="30" height="4" fill="#37474f"/><path d="M0 -48 l13 3 l-13 3z" fill="#ff8f00"/><circle cx="-4" cy="-52" r="1.8" fill="#37474f"/><circle cx="4" cy="-52" r="1.8" fill="#37474f"/><path d="M-11 -38 q11 7 22 0" stroke="#e53935" stroke-width="4" fill="none"/><circle cy="-22" r="2" fill="#37474f"/><circle cy="-12" r="2" fill="#37474f"/>`;
+    if (k === "mailbox") return `<rect x="-3" y="-50" width="6" height="50" fill="#8a5a33"/><rect x="-17" y="-74" width="34" height="26" rx="10" fill="#e53935"/><rect x="-12" y="-66" width="16" height="3" fill="#fff"/><rect x="14" y="-84" width="3" height="18" fill="#555"/><rect x="14" y="-84" width="11" height="7" fill="#ffc83d"/>`;
+    if (k === "rabbit") return `<ellipse cx="0" cy="-14" rx="18" ry="13" fill="#f4f1ec" stroke="#cfc6b8" stroke-width="1.5"/><circle cx="14" cy="-28" r="10" fill="#f4f1ec" stroke="#cfc6b8" stroke-width="1.5"/><ellipse cx="10" cy="-48" rx="4" ry="13" fill="#f4f1ec" stroke="#cfc6b8" stroke-width="1.5"/><ellipse cx="18" cy="-48" rx="4" ry="13" fill="#f4f1ec" stroke="#cfc6b8" stroke-width="1.5"/><ellipse cx="10" cy="-48" rx="1.8" ry="8" fill="#f8bbd0"/><ellipse cx="18" cy="-48" rx="1.8" ry="8" fill="#f8bbd0"/><circle cx="18" cy="-29" r="2" fill="#1d1a17"/><circle cx="23" cy="-25" r="1.6" fill="#f06292"/><circle cx="-18" cy="-14" r="5" fill="#fff" stroke="#cfc6b8" stroke-width="1.5"/>`;
+    if (k === "duck") return `<ellipse cx="0" cy="-14" rx="20" ry="13" fill="#ffd54f"/><circle cx="14" cy="-32" r="10" fill="#ffd54f"/><path d="M22 -33 l11 3 l-11 3z" fill="#ff8f00"/><circle cx="16" cy="-35" r="2" fill="#1d1a17"/><path d="M-8 -16 q8 -8 16 0" stroke="#f9a825" stroke-width="3" fill="none"/><path d="M-20 -14 l-8 -6 l2 8z" fill="#ffd54f"/>`;
+    if (k === "cat") return `<path d="M-12 -2 q-22 -4 -14 -24" stroke="#f08c3a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-16" rx="14" ry="16" fill="#f08c3a"/><circle cx="0" cy="-38" r="11" fill="#f08c3a"/><path d="M-10 -44 l2 -12 l7 8z M10 -44 l-2 -12 l-7 8z" fill="#f08c3a"/><circle cx="-4" cy="-39" r="1.8" fill="#1d1a17"/><circle cx="4" cy="-39" r="1.8" fill="#1d1a17"/><path d="M-3 -34 q3 2 6 0" stroke="#7a3d12" stroke-width="1.5" fill="none"/><path d="M-7 -18 h14 M-8 -11 h16" stroke="#c56a22" stroke-width="2"/>`;
+    if (k === "dog") return `<path d="M-20 -22 q-12 -10 -6 -20" stroke="#b07a4a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-18" rx="22" ry="11" fill="#b07a4a"/><rect x="-16" y="-12" width="6" height="12" rx="2" fill="#b07a4a"/><rect x="10" y="-12" width="6" height="12" rx="2" fill="#b07a4a"/><circle cx="22" cy="-32" r="11" fill="#b07a4a"/><ellipse cx="16" cy="-29" rx="4" ry="9" fill="#7a4e2b"/><circle cx="32" cy="-31" r="3" fill="#1d1a17"/><circle cx="25" cy="-35" r="1.8" fill="#1d1a17"/><path d="M28 -25 q3 3 6 0" stroke="#e57373" stroke-width="2" fill="none"/>`;
+    if (k === "scarecrow") return `<rect x="-3" y="-90" width="6" height="90" fill="#8a5a33"/><rect x="-36" y="-72" width="72" height="5" fill="#8a5a33"/><path d="M-24 -74 h48 l-6 38 h-36z" fill="#4fa3d1"/><rect x="-5" y="-74" width="10" height="38" fill="#e53935"/><circle cy="-86" r="12" fill="#f3d9a4"/><path d="M-24 -94 h48 l-8 -8 h-32z" fill="#d9a441"/><rect x="-12" y="-112" width="24" height="14" rx="4" fill="#d9a441"/><circle cx="-4" cy="-87" r="1.8" fill="#1d1a17"/><circle cx="4" cy="-87" r="1.8" fill="#1d1a17"/><path d="M-4 -81 q4 3 8 0" stroke="#7a3d12" stroke-width="1.5" fill="none"/>`;
+    if (k === "swing") return `<path d="M-44 0 L-32 -104 M-20 0 L-32 -104 M44 0 L32 -104 M20 0 L32 -104" stroke="#8a5a33" stroke-width="6"/><rect x="-38" y="-108" width="76" height="8" rx="2" fill="#a0652f"/><path d="M-12 -100 V-34 M12 -100 V-34" stroke="#6b4226" stroke-width="2"/><rect x="-18" y="-36" width="36" height="7" rx="2" fill="#e53935"/>`;
+    if (k === "arch") return `<path d="M-38 0 V-72 A38 38 0 0 1 38 -72 V0" stroke="#a0652f" stroke-width="7" fill="none"/><path d="M-38 -60 V-72 A38 38 0 0 1 38 -72 V-60" stroke="${LEAF}" stroke-width="13" fill="none"/>` + Array.from({
+      length: 9
+    }, (_, i) => {
+      const a = Math.PI - i * Math.PI / 8;
+      return `<circle cx="${(Math.cos(a) * 38).toFixed(1)}" cy="${(-72 - Math.sin(a) * 38).toFixed(1)}" r="5" fill="${["#f48fb1", "#fff", "#e53935"][i % 3]}"/>`;
+    }).join("") + `<circle cx="-38" cy="-40" r="4" fill="#f48fb1"/><circle cx="38" cy="-30" r="4" fill="#fff"/>`;
+    if (k === "bridge") return `<path d="M-62 0 Q0 -46 62 0" stroke="#8a5a33" stroke-width="12" fill="none"/>` + [-48, -32, -16, 0, 16, 32, 48].map(x => `<path d="M${x} ${(-46 * (1 - (x / 62) ** 2) / 2 * 1.9).toFixed(1)} v-18" stroke="#a0652f" stroke-width="4"/>`).join("") + `<path d="M-54 -14 Q0 -62 54 -14" stroke="#a0652f" stroke-width="4" fill="none"/>`;
+    if (k === "windmill") return `<path d="M-20 0 L-12 -92 L12 -92 L20 0z" fill="#f4e9dc" stroke="#b8a589" stroke-width="2"/><path d="M-16 -90 L0 -110 L16 -90z" fill="#c8325a"/><rect x="-6" y="-24" width="12" height="24" rx="5" fill="#8a5a33"/><rect x="-5" y="-62" width="10" height="10" fill="#8fd0ef" stroke="#a0652f" stroke-width="1.5"/><g transform="translate(0 -98) rotate(20)">` + [0, 90, 180, 270].map(r => `<g transform="rotate(${r})"><rect x="-3" y="-60" width="6" height="60" fill="#a0652f"/><rect x="3" y="-58" width="14" height="42" fill="#fffaf0" stroke="#a0652f" stroke-width="1.5"/></g>`).join("") + `<circle r="6" fill="#6b4226"/></g>`;
+    if (k === "cottage") return `<rect x="-46" y="-60" width="92" height="60" fill="#fff3e0" stroke="#c9b08c" stroke-width="2"/><path d="M-56 -58 L0 -104 L56 -58z" fill="#c8325a"/><rect x="24" y="-102" width="12" height="26" fill="#8a5a33"/><rect x="-12" y="-36" width="24" height="36" fill="#8a5a33"/><circle cx="6" cy="-18" r="2" fill="#ffc83d"/><rect x="-38" y="-46" width="18" height="16" fill="#8fd0ef" stroke="#a0652f" stroke-width="2"/><rect x="20" y="-46" width="18" height="16" fill="#8fd0ef" stroke="#a0652f" stroke-width="2"/><path d="M-29 -46 v16 M-38 -38 h18 M29 -46 v16 M20 -38 h18" stroke="#a0652f" stroke-width="1.5"/>`;
+    return "";
+  }
+  const Y0 = 278,
+    Y1 = 592,
+    scaleAt = y => .5 + (y - Y0) / (Y1 - Y0) * .6;
+  const PATH = "M440 600 C470 540 600 500 590 440 S470 380 480 330 S540 290 505 272 L530 272 C560 292 515 328 512 340 S630 400 628 446 S520 540 580 600 Z";
+  function rnd(i) {
+    const x = Math.sin(i * 99.13) * 43758.5;
+    return x - Math.floor(x);
+  }
+  const ZPATH = {
+    1: "M262 452 C262 402 380 372 500 372 C620 372 738 402 738 452 C738 502 620 532 500 532 C380 532 262 502 262 452 Z",
+    2: "M310 272 C340 330 250 380 330 440 S520 520 480 600 L560 600 C600 520 430 450 390 430 S360 330 340 272 Z",
+    3: "M450 600 L520 520 L465 450 L515 380 L492 300 L505 272 L522 272 L540 300 L548 380 L500 450 L552 520 L522 600 Z"
+  };
+  function zoneBg(z, w) {
+    const G1 = w ? "#8f9f7d" : "#a9dd94",
+      G2 = w ? "#8a9a6f" : "#86c96f";
+    let s = "";
+    if (z === 1) {
+      s += `<path d="M0 250 Q200 190 420 236 T1000 226 V600 H0z" fill="${G1}"/><path d="M0 ${Y0 - 8} Q500 ${Y0 - 22} 1000 ${Y0 - 8} V600 H0z" fill="url(#lawn)"/>` + Array.from({
+        length: 9
+      }, (_, i) => `<path d="M${i * 120 + 20} ${Y0 - 2} q30 -34 60 0z" fill="${w ? "#7d8f66" : "#5fae55"}"/>`).join("") + `<path id="gpath" d="${ZPATH[1]}" fill="${w ? "#9fb3bd" : "#7cc3e6"}"/><path d="M290 452 C290 412 390 392 500 392 C610 392 710 412 710 452" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none"/>` + [[380, 440], [560, 470], [640, 430], [450, 490]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="22" ry="8" fill="#4cb35d"/><circle cx="${x + 8}" cy="${y - 3}" r="4" fill="#f8bbd0"/>`).join("") + [[250, 430], [262, 470], [748, 440], [736, 480], [300, 520], [700, 520]].map(([x, y]) => `<path d="M${x} ${y} q-4 -26 -2 -40 M${x} ${y} q2 -30 4 -46 M${x} ${y} q6 -22 10 -34" stroke="#3f8a3a" stroke-width="3" fill="none"/><ellipse cx="${x + 3}" cy="${y - 44}" rx="3" ry="8" fill="#8a5a33"/>`).join("") + [[300, 410], [700, 410], [340, 505], [660, 505], [480, 535]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="14" ry="8" fill="#a3a9ad"/>`).join("");
+    } else if (z === 2) {
+      s += `<path d="M0 ${Y0 - 8} Q500 ${Y0 - 22} 1000 ${Y0 - 8} V600 H0z" fill="url(#lawn)"/>` + Array.from({
+        length: 16
+      }, (_, i) => {
+        const x = i * 66 + 10,
+          h = 70 + rnd(i + 30) * 60;
+        return `<path d="M${x} ${Y0} L${x + 28} ${Y0 - h} L${x + 56} ${Y0}z" fill="${w ? "#6f7f5f" : i % 2 ? "#2f7d3b" : "#24602d"}"/>`;
+      }).join("") + `<path id="gpath" d="${ZPATH[2]}" fill="${w ? "#9fb3bd" : "#7cc3e6"}"/>` + [[330, 330], [300, 400], [420, 470], [510, 540]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="#fff" opacity=".5"/>`).join("") + [[40, 300], [965, 310]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="22" ry="8" fill="#8a5a33"/><ellipse cx="${x}" cy="${y - 4}" rx="16" ry="5" fill="#a0652f"/>`).join("");
+    } else if (z === 3) {
+      s += `<path d="M0 230 L120 150 L240 220 L380 120 L520 210 L660 140 L800 220 L920 160 L1000 200 V300 H0z" fill="${w ? "#a7adb1" : "#b6c7d6"}"/><path d="M380 120 L405 137 L360 134z M660 140 L684 156 L640 154z" fill="#fff"/>` + `<path d="M0 ${Y0 + 4} Q250 ${Y0 - 40} 520 ${Y0 - 6} T1000 ${Y0 - 10} V600 H0z" fill="url(#lawn)"/>` + `<path id="gpath" d="${ZPATH[3]}" fill="${w ? "#c9bda8" : "#e2c99a"}"/>` + (w ? "" : Array.from({
+        length: 18
+      }, (_, i) => {
+        const y = Y0 + 30 + rnd(i + 90) * (Y1 - Y0 - 30),
+          x = rnd(i + 120) * 1000,
+          sc = scaleAt(y);
+        return `<circle cx="${x}" cy="${y}" r="${4 * sc}" fill="${["#f48fb1", "#ffd54f", "#fff", "#b48ae6"][i % 4]}"/>`;
+      }).join(""));
+    }
+    return s;
+  }
+  function scene() {
+    const g = G(),
+      w = wilted(),
+      zi = g.items.filter(i => (i.z || 0) === gz);
+    const blooms = zi.filter(i => kindOf(i).t === "flower" && stageOfItem(i) === 3).length;
+    const order = g.items.map((it, i) => [it, i]).filter(a => (a[0].z || 0) === gz).sort((a, b) => a[0].y - b[0].y);
+    let s = `<svg class="scene ${tool ? tool === "dig" ? "removing" : "placing" : ""}" id="scn" viewBox="${innerWidth < 600 ? "40 150 920 450" : "0 0 1000 600"}" role="img" aria-label="새봄이의 정원"><defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w ? "#9aa5ad" : "#7fcbf5"}"/><stop offset="1" stop-color="${w ? "#dfe3e6" : "#e6f7ff"}"/></linearGradient>
+  <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w ? "#a3b48a" : "#9bd885"}"/><stop offset="1" stop-color="${w ? "#7f925f" : "#5aae50"}"/></linearGradient></defs>
+  <rect width="1000" height="600" fill="url(#sky)"/>` + (gz ? (w ? "" : `<circle cx="860" cy="88" r="46" fill="#ffd54f"/>`) + zoneBg(gz, w) : (w ? "" : `<circle cx="860" cy="88" r="46" fill="#ffd54f"/>`) + `` + `<path d="M0 250 Q160 150 340 230 T700 210 T1000 230 V600 H0z" fill="${w ? "#8f9f7d" : "#a9dd94"}"/><path d="M0 268 Q260 200 520 262 T1000 250 V600 H0z" fill="${w ? "#8a9a6f" : "#86c96f"}"/>` + `<path d="M0 ${Y0 - 8} Q500 ${Y0 - 22} 1000 ${Y0 - 8} V600 H0z" fill="url(#lawn)"/>` +
+    // 울타리 뒤 덤불
+    Array.from({
+      length: 14
+    }, (_, i) => {
+      const x = i * 75 + rnd(i) * 30,
+        r = 22 + rnd(i + 7) * 14;
+      return `<circle cx="${x}" cy="${Y0 - 26}" r="${r}" fill="${w ? "#7d8f66" : i % 2 ? "#5fae55" : "#4f9e4a"}"/>`;
+    }).join("") + Array.from({
+      length: 21
+    }, (_, i) => `<rect x="${i * 50 - 4}" y="${Y0 - 40}" width="9" height="40" rx="2" fill="#f4e9dc"/>`).join("") + `<rect y="${Y0 - 30}" width="1000" height="6" fill="#f4e9dc"/><rect y="${Y0 - 14}" width="1000" height="6" fill="#f4e9dc"/>` +
+    // 오솔길과 디딤돌
+    `<path id="gpath" d="${PATH}" fill="${w ? "#c9bda8" : "#e9d9b8"}"/>` + [[505, 590, 30], [560, 548, 26], [585, 500, 22], [566, 452, 19], [520, 412, 17], [497, 372, 15], [505, 336, 13], [516, 306, 11], [514, 284, 9]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .42}" fill="#cbb994"/>`).join("") +
+    // 풀 무더기, 들꽃
+    Array.from({
+      length: 14
+    }, (_, i) => {
+      const y = Y0 + 20 + rnd(i + 3) * (Y1 - Y0 - 20),
+        x = rnd(i + 11) * 1000,
+        sc = scaleAt(y);
+      return `<path d="M${x} ${y} l${-6 * sc} ${-14 * sc} M${x} ${y} l0 ${-17 * sc} M${x} ${y} l${6 * sc} ${-14 * sc}" stroke="${w ? "#6f8456" : "#3f9a45"}" stroke-width="${2.5 * sc}" stroke-linecap="round"/>`;
+    }).join("") + (w ? "" : Array.from({
+      length: 6
+    }, (_, i) => {
+      const y = Y0 + 30 + rnd(i + 50) * (Y1 - Y0 - 30),
+        x = rnd(i + 80) * 1000;
+      return `<circle cx="${x}" cy="${y}" r="${2.5 * scaleAt(y)}" fill="${["#fff", "#ffd54f", "#f39bb5"][i % 3]}"/>`;
+    }).join("")));
+    for (const [it, i] of order) {
+      const k = kindOf(it),
+        st = stageOfItem(it),
+        sc = scaleAt(it.y) * (k.t === "flower" ? 1.45 : 1);
+      s += `<g class="itm" data-i="${i}" transform="translate(${it.x} ${it.y}) scale(${sc})"><rect x="${k.big ? -55 : -30}" y="${k.t === "tree" ? -150 : k.big ? -110 : -70}" width="${k.big ? 110 : 60}" height="${k.t === "tree" ? 150 : k.big ? 110 : 70}" fill="transparent"/>${k.t !== "deco" ? `<ellipse cx="0" cy="0" rx="${k.t === "tree" ? 34 : 16}" ry="${k.t === "tree" ? 9 : 5}" fill="#7a4e2b" opacity=".8"/>` : ""}<ellipse cx="0" cy="2" rx="${k.t === "tree" ? 40 : 20}" ry="6" fill="#000" opacity=".12"/><g class="${w && k.t !== "deco" ? "wilt drop" : k.t === "flower" && st === 3 ? "sway" : ""}">${art(k.id, st)}</g></g>`;
+    }
+    if (!w) for (let i = 0; i < 0; i++) {
+      const x = 120 + i * 150,
+        y = 200 + i % 3 * 70,
+        c = ["#ff8a3d", "#b44fd6", "#ffc21a", "#4fa3d1", "#f39bb5", "#fff"][i];
+      s += `<g class="bf" style="animation-delay:${-i * .7}s"><g transform="translate(${x} ${y})"><path d="M0 0 q-14 -16 -18 -2 q4 12 18 2z" fill="${c}"/><path d="M0 0 q14 -16 18 -2 q-4 12 -18 2z" fill="${c}"/><rect x="-1.5" y="-6" width="3" height="12" rx="1.5" fill="#333"/></g></g>`;
+    }
+    if (!zoneOpen(gz)) s += `<rect width="1000" height="600" fill="#000" opacity=".35"/><text x="500" y="330" text-anchor="middle" font-size="40" font-weight="800" fill="#fff" font-family="sans-serif">잠긴 구역</text>`;
+    return s + `</svg>`;
+  }
+  function renderGarden() {
+    renderTop();
+    const g = G(),
+      L = lvOf(P.xp),
+      w = wilted();
+    const zi = g.items.filter(i => (i.z || 0) === gz),
+      fl = zi.filter(i => kindOf(i).t === "flower"),
+      tr = zi.filter(i => kindOf(i).t === "tree"),
+      zn = ZONES[gz],
+      open = zoneOpen(gz);
+    const mini = k => `<svg viewBox="${k.t === "flower" ? "-45 -110 90 115" : "-70 -165 140 172"}">${art(k.id, 3)}</svg>`;
+    $("#view").innerHTML = `<div class="zones">${ZONES.map(z => `<button class="chip" data-zone="${z.id}" aria-pressed="${z.id === gz}">${esc(z.n)}${zoneOpen(z.id) ? "" : ` · 꽃씨 ${z.p}`}</button>`).join("")}</div>` + scene() + (open ? "" : `<div class="card" style="min-height:0;margin-top:14px"><b>${esc(zn.n)}</b><p class="note" style="margin:6px 0 10px">꽃씨 ${zn.p}개로 이 구역을 열면 정원을 하나 더 가꿀 수 있어요. 지금까지 가꾼 정원은 그대로 남아요.</p><div class="row" style="margin-top:0"><button class="btn main" data-unlock="${gz}">꽃씨 ${zn.p}개로 열기</button></div></div>`) + `<div class="gbar"><span>꽃씨 <b>${g.seeds}</b>개</span><span>${esc(zn.n)}: 꽃 ${fl.length}송이 (활짝 ${fl.filter(i => stageOfItem(i) === 3).length}) · 나무 ${tr.length}그루 · 장식 ${zi.length - fl.length - tr.length}개${g.items.length > zi.length ? ` · 정원 전체 ${g.items.length}개` : ""}</span></div>
+  <p class="${w ? "weak" : "note"}" id="gmsg">${w ? "이틀 넘게 공부를 쉬어서 정원이 시들었어요. 오늘의 학습을 하면 다시 살아나요!" : tool === "dig" ? "뽑을 것을 눌러 주세요. 꽃씨를 절반 돌려받아요." : tool ? `${esc(kindOf({
+      k: tool
+    }).n)}: 정원에서 심고 싶은 곳을 눌러 주세요. 여러 번 눌러 계속 심을 수 있어요.` : "정답 하나에 꽃씨 2개(직접 쓰기는 3개). 심은 곳에는 팻말이 꽂혀요. 꽃은 정답 5·15·30개, 나무는 10·40·80개에서 싹→봉오리→활짝 자라요. 심은 것을 누르면 얼마나 남았는지 보여요. 이틀 넘게 쉬면 시들어요."}</p>
+  <div class="shop">${[...ITEMS].sort((a, b) => ({
+      flower: 0,
+      tree: 1,
+      deco: 2
+    })[a.t] - {
+      flower: 0,
+      tree: 1,
+      deco: 2
+    }[b.t] || (a.a || 0) - (b.a || 0) || a.p - b.p).map(k => {
+      const lock = L < k.lv;
+      return `<button class="it" data-it="${k.id}" aria-pressed="${tool === k.id}" ${lock ? "disabled" : ""}>${mini(k)}${esc(k.n)}<small>${lock ? `Lv.${k.lv}부터` : `꽃씨 ${k.p}`}</small></button>`;
+    }).join("")}
+  <button class="it" data-it="dig" aria-pressed="${tool === "dig"}"><svg viewBox="-60 -160 120 168"><rect x="-4" y="-150" width="8" height="90" fill="#8a5a33"/><path d="M-22 -64 h44 v30 q0 26 -22 34 q-22 -8 -22 -34z" fill="#9aa1a6"/></svg>뽑기<small>절반 환불</small></button></div>`;
+  }
+  document.addEventListener("click", e => {
+    if (view !== "garden") return;
+    const g = G();
+    const zb = e.target.closest("[data-zone]");
+    if (zb) {
+      gz = +zb.dataset.zone;
+      renderGarden();
+      return;
+    }
+    const ub = e.target.closest("[data-unlock]");
+    if (ub) {
+      const z = ZONES[+ub.dataset.unlock];
+      if (g.seeds < z.p) {
+        toast(`꽃씨가 ${z.p - g.seeds}개 모자라요. 단어 공부로 모아요!`);
+        return;
+      }
+      g.seeds -= z.p;
+      g.zones = [...(g.zones || []), z.id];
+      beep(true);
+      checkBadges();
+      save();
+      renderGarden();
+      toast(`${z.n}이 열렸어요! 마음껏 꾸며 봐요.`);
+      return;
+    }
+    const b = e.target.closest("[data-it]");
+    if (b) {
+      tool = tool === b.dataset.it ? null : b.dataset.it;
+      renderGarden();
+      return;
+    }
+    const svg = e.target.closest("#scn");
+    if (!svg) return;
+    if (!tool) {
+      const t = e.target.closest("[data-i]");
+      if (t) {
+        const it = g.items[+t.dataset.i],
+          k = kindOf(it),
+          st = stageOfItem(it);
+        toast(k.t === "deco" ? k.n : `${k.n} · ${STN[st]}${st < 3 ? ` — 다음 단계까지 정답 ${toNext(it)}개` : " 🌼"}`.replace(" 🌼", ""));
+      }
+      return;
+    }
+    if (tool === "dig") {
+      const t = e.target.closest("[data-i]");
+      if (!t) return;
+      const it = g.items[+t.dataset.i],
+        k = kindOf(it);
+      g.seeds += Math.floor(k.p / 2);
+      g.items.splice(+t.dataset.i, 1);
+      save();
+      renderGarden();
+      return;
+    }
+    if (!zoneOpen(gz)) {
+      toast("먼저 꽃씨로 이 구역을 열어 주세요.");
+      return;
+    }
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+    if (q.y < Y0 + 6 || q.y > Y1 + 4) {
+      toast("잔디 위를 눌러 주세요.");
+      return;
+    }
+    try {
+      if ($("#gpath").isPointInFill(q)) {
+        toast(gz === 1 || gz === 2 ? "물 위에는 심을 수 없어요." : "길 위에는 심을 수 없어요.");
+        return;
+      }
+    } catch (err) {}
+    const sc = scaleAt(q.y);
+    if (g.items.some(i => (i.z || 0) === gz && Math.hypot(i.x - q.x, (i.y - q.y) * 2.2) < 30 * sc)) {
+      toast("너무 가까워요. 조금 떨어진 곳에 심어요.");
+      return;
+    }
+    const k = ITEMS.find(x => x.id === tool);
+    if (g.seeds < k.p) {
+      toast(`꽃씨가 ${k.p - g.seeds}개 모자라요. 단어 공부로 모아요!`);
+      return;
+    }
+    g.seeds -= k.p;
+    g.items.push({
+      k: k.id,
+      x: Math.round(q.x),
+      y: Math.round(q.y),
+      at: P.cnt.ok || 0,
+      z: gz
+    });
+    beep(true);
+    checkBadges();
+    save();
+    renderGarden();
+    if (k.t !== "deco") toast(`${k.n} 씨앗을 심었어요! 정답 ${STEPS[k.t][0]}개를 맞히면 싹이 나요.`);
+  });
+
+  // ---------- 배지 / 목록 ----------
+  function freshP() {
+    return {
+      cards: {},
+      day: "",
+      newDone: 0,
+      xp: 0,
+      streak: 0,
+      last: "",
+      badges: {},
+      cnt: {
+        ok: 0,
+        s: 0,
+        a: 0,
+        c: 0,
+        t: 0,
+        perfect: 0
+      },
+      best: 0,
+      v: 3,
+      npd: null
+    };
+  }
+  let delArmed = null;
+  function canDelUnit(u) {
+    return typeof delUnitImpl === "function" ? delUnitImpl.can(u) : !!db && canEdit;
+  }
+  function unitHtml() {
+    const list = units.filter(canDelUnit);
+    if (!list.length) return "";
+    return `<div class="card" style="min-height:0;margin-top:24px"><span class="tag">Unit 관리</span>
+  ${list.map(u => `<div class="rs"><b>${esc(u.title || "Unit " + u.n)}</b> <span class="note">단어 ${u.words.length}개</span>
+  ${delArmed === u.n ? `<p class="note" style="margin:4px 0 8px"><b style="color:var(--ant)">이 Unit과 그 진도를 지울까요?</b></p>` : ""}
+  <div class="row" style="margin-top:6px"><button class="btn ${delArmed === u.n ? "main" : ""}" data-delu="${esc(u.n)}">${delArmed === u.n ? "네, 지울게요" : "이 Unit 지우기"}</button>${delArmed === u.n ? `<button class="btn" data-delu="no">취소</button>` : ""}</div></div>`).join("")}</div>`;
+  }
+  async function removeUnit(n) {
+    try {
+      if (typeof delUnitImpl === "function") delUnitImpl(n);else await db.collection("units").doc("u" + n).delete();
+    } catch (e) {
+      toast("지우지 못했어요.");
+      return;
+    }
+    for (const k of Object.keys(P.cards)) if (k.startsWith(n + "|")) delete P.cards[k];
+    units = units.filter(u => +u.n !== +n);
+    sel = new Set([...sel].filter(x => +x !== +n));
+    if (!sel.size) sel = new Set(units.map(u => u.n));
+    save();
+    toast(`Unit ${n} 단어를 지웠어요.`);
+    renderBadges();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-delu]");
+    if (!b) return;
+    const v = b.dataset.delu;
+    if (v === "no") {
+      delArmed = null;
+      renderBadges();
+      return;
+    }
+    const n = +v;
+    if (delArmed !== n) {
+      delArmed = n;
+      renderBadges();
+      return;
+    }
+    delArmed = null;
+    removeUnit(n);
+  });
+  let resetArmed = null;
+  const RESETS = [{
+    id: "today",
+    n: "오늘의 학습 초기화",
+    d: "오늘 푼 기록(카드 진도·XP·새 카드 수)을 오늘 시작하기 전으로 되돌려요. 정원과 꽃씨는 그대로예요.",
+    ok: "오늘 푼 기록을 되돌릴까요?"
+  }, {
+    id: "garden",
+    n: "정원 초기화",
+    d: "정원에 심은 꽃·나무·장식을 모두 치우고, 쓴 꽃씨는 전부 돌려받아요. 공부 기록은 그대로예요.",
+    ok: "정원을 모두 비울까요?"
+  }, {
+    id: "all",
+    n: "전부 초기화",
+    d: "진도, XP·레벨, 배지, 꽃씨, 정원을 모두 지우고 처음부터 시작해요. 단어(Unit)는 그대로 남아요.",
+    ok: "정말 모두 지우고 처음부터 시작할까요? 되돌릴 수 없어요."
+  }];
+  function resetHtml() {
+    return `<div class="card" style="min-height:0;margin-top:24px"><span class="tag">초기화</span>
+  ${RESETS.map(r => `<div class="rs"><b>${r.n}</b><p class="note" style="margin:4px 0 8px">${resetArmed === r.id ? `<b style="color:var(--ant)">${r.ok}</b>` : r.d}</p>
+  <div class="row" style="margin-top:0"><button class="btn ${resetArmed === r.id ? "main" : ""}" data-reset="${r.id}">${resetArmed === r.id ? "네, 초기화할게요" : r.n}</button>${resetArmed === r.id ? `<button class="btn" data-reset="no">취소</button>` : ""}</div></div>`).join("")}</div>`;
+  }
+  function doReset(id) {
+    if (id === "today") {
+      const sn = P.snap;
+      if (!sn || sn.day !== today()) {
+        toast("오늘은 아직 푼 기록이 없어요.");
+        return;
+      }
+      P.cards = sn.cards;
+      P.newDone = sn.newDone;
+      P.xp = sn.xp;
+      P.cnt = sn.cnt;
+      P.best = sn.best;
+      P.snap = null;
+      P.plan = null;
+      P.planDone = [];
+      P.planInfo = null;
+      P.doneToday = 0;
+      toast("오늘의 학습을 처음 상태로 되돌렸어요.");
+    }
+    if (id === "garden") {
+      const g = G(),
+        back = g.items.reduce((a, i) => a + kindOf(i).p, 0);
+      g.seeds += back;
+      g.items = [];
+      toast(`정원을 비웠어요. 꽃씨 ${back}개를 돌려받았어요.`);
+    }
+    if (id === "all") {
+      P = freshP();
+      G();
+      toast("처음부터 다시 시작해요!");
+    }
+    save();
+    flush();
+    show(id === "garden" ? "garden" : "srs");
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-reset]");
+    if (!b) return;
+    const id = b.dataset.reset;
+    if (id === "no") {
+      resetArmed = null;
+      renderBadges();
+      return;
+    }
+    if (resetArmed !== id) {
+      resetArmed = id;
+      renderBadges();
+      return;
+    }
+    resetArmed = null;
+    doReset(id);
+  });
+
+  // ---------- 오프라인: 새 Unit 불러오기 · 백업 ----------
+  function loadUnits() {
+    try {
+      return JSON.parse(localStorage.getItem("vw-units") || "[]") || [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function mergeUnits(extra) {
+    const m = new Map(SAMPLE.map(u => [u.n, u]));
+    for (const u of extra || []) if (u && u.n != null && Array.isArray(u.words)) m.set(+u.n, u);
+    units = [...m.values()].sort((a, b) => a.n - b.n);
+    isSample = false;
+  }
+  function delSet() {
+    try {
+      return JSON.parse(localStorage.getItem("vw-deleted") || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+  function delUnitImpl(n) {
+    const ex = loadUnits().filter(u => +u.n !== +n);
+    localStorage.setItem("vw-units", JSON.stringify(ex));
+    localStorage.setItem("vw-deleted", JSON.stringify([...new Set([...delSet(), +n])]));
+    mergeUnits(ex);
+  }
+  delUnitImpl.can = u => loadUnits().some(x => +x.n === +u.n);
+  function storeOK() {
+    try {
+      const k = "vw-test";
+      localStorage.setItem(k, "1");
+      const ok = localStorage.getItem(k) === "1";
+      localStorage.removeItem(k);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  function daysSinceBackup() {
+    return P.backupAt ? Math.floor((Date.now() - P.backupAt) / DAY) : null;
+  }
+  function backupNow() {
+    const data = JSON.stringify({
+      app: "saebom-garden",
+      v: 1,
+      at: new Date().toISOString(),
+      P,
+      units: loadUnits()
+    });
+    if (window.Android && Android.saveText) {
+      if (Android.saveText("saebom-backup-" + today() + ".json", data)) {
+        P.backupAt = Date.now();
+        save();
+        toast("백업 파일을 저장했어요 (다운로드 폴더).");
+      } else toast("백업 파일을 저장하지 못했어요. 한 번 더 눌러 주세요.");
+      return;
+    }
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], {
+        type: "application/json"
+      }));
+      a.download = "saebom-backup-" + today() + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      P.backupAt = Date.now();
+      save();
+      toast("백업 파일을 저장했어요 (다운로드 폴더).");
+    } catch (e) {
+      toast("이 브라우저에서는 백업 파일을 만들 수 없어요.");
+    }
+  }
+  function readFile(f, cb) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        cb(JSON.parse(r.result));
+      } catch (e) {
+        toast("파일을 읽을 수 없어요. 받은 파일이 맞는지 확인해 주세요.");
+      }
+    };
+    r.readAsText(f);
+  }
+  function settingsHtml() {
+    const ok = storeOK(),
+      d = daysSinceBackup(),
+      ex = loadUnits();
+    return `<div class="card set" style="min-height:0;margin-bottom:24px"><span class="tag">저장 · 백업 · 새 Unit</span>
+  <p class="${ok ? "ok-store" : "bad-store"}">${ok ? "이 기기에 진도가 자동 저장되고 있어요." : "이 브라우저는 저장이 안 돼요. 다른 브라우저로 열어 주세요."}</p>
+  <p class="note">들어 있는 Unit: ${units.map(u => esc(u.n)).join(", ")}${ex.length ? ` (불러온 Unit ${ex.length}개)` : ""}</p>
+  <div class="row"><button class="btn main" id="bPull">인터넷으로 새 단어 받기</button></div><p class="note">와이파이를 켜고 앱을 열면 자동으로 확인해요. ${P.pulledAt ? "마지막 확인: " + new Date(P.pulledAt).toLocaleString("ko-KR") : ""}</p>
+  <div class="row"><label class="btn" style="display:grid;place-items:center">새 Unit 파일 불러오기<input type="file" id="fUnit" accept=".json,application/json,text/plain" hidden></label></div>
+  ${delSet().length ? `<div class="rs" style="padding-top:4px"><b>지운 Unit</b><p class="note" style="margin:4px 0 8px">인터넷 자동 받기에서 빠져 있어요. 누르면 다시 받아요.</p><div class="row" style="margin-top:0">${delSet().map(n => `<button class="btn" data-undel="${esc(n)}">Unit ${esc(n)} 다시 받기</button>`).join("")}</div></div>` : ""}
+  <p class="note">매주 받은 unit파일(.json)을 고르면 단어가 추가돼요. 지금까지의 진도와 정원은 그대로예요.</p>
+  <div class="row"><button class="btn" id="bBack">백업 파일 만들기</button><label class="btn" style="display:grid;place-items:center">백업에서 되살리기<input type="file" id="fBack" accept=".json,application/json,text/plain" hidden></label></div>
+  ${window.Android ? `<div class="row"><button class="btn main" id="bAppUp">프로그램 업데이트 확인</button></div><p class="note">지금 버전: ${esc(Android.version())} · 와이파이가 켜져 있으면 앱을 열 때 저절로 확인해요.</p>` : ""}
+  <div class="row"><button class="btn" id="bFs">${P.fs ? "전체 화면 끄기" : "전체 화면 켜기"}</button></div><p class="note">전체 화면은 기본으로 꺼져 있어요. 켜면 화면을 처음 누를 때 주소창이 사라져요. 기기가 버벅이면 꺼 두세요.</p>\n  <details style="margin-top:8px"><summary class="note" style="cursor:pointer">사용 기록 보기 (문제 생겼을 때 확인용)</summary><div class="note" style="font-size:13px;line-height:1.5">${(() => {
+      try {
+        return JSON.parse(localStorage.getItem("vw-log") || "[]").slice().reverse().map(esc).join("<br>") || "기록 없음";
+      } catch (e) {
+        return "기록 없음";
+      }
+    })()}</div></details>
+  <p class="note">${d == null ? "아직 백업한 적이 없어요." : `마지막 백업: ${d}일 전.`} 브라우저 데이터를 지우거나 기기를 초기화하면 진도가 사라질 수 있어서, 일주일에 한 번 백업을 권해요.</p></div>`;
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest("#bBack")) backupNow();
+  });
+  document.addEventListener("click", e => {
+    if (e.target.closest("#bAppUp") && window.Android) Android.checkUpdate();
+  });
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (!t.files || !t.files[0]) return;
+    if (t.id === "fUnit") readFile(t.files[0], j => {
+      const list = (Array.isArray(j) ? j : [j]).filter(u => u && u.n != null && Array.isArray(u.words));
+      if (!list.length) {
+        toast("Unit 파일이 아니에요.");
+        return;
+      }
+      const ex = loadUnits().filter(u => !list.some(x => +x.n === +u.n));
+      try {
+        localStorage.setItem("vw-deleted", JSON.stringify(delSet().filter(n => !list.some(x => +x.n === n))));
+        localStorage.setItem("vw-units", JSON.stringify([...ex, ...list]));
+      } catch (err) {
+        toast("저장 공간이 부족해요.");
+        return;
+      }
+      mergeUnits(loadUnits());
+      {
+        const lm = Math.max(...list.map(u => +u.n));
+        if (lm > curUnit()) P.cur = lm;
+      }
+      unitsChanged();
+      sel = new Set(units.map(u => u.n));
+      try {
+        localStorage.setItem("vw-sel", JSON.stringify([...sel]));
+      } catch (err) {}
+      toast(`Unit ${list.map(u => u.n).join(", ")} 단어를 넣었어요!`);
+      renderBadges();
+    });
+    if (t.id === "fBack") readFile(t.files[0], j => {
+      if (!j || j.app !== "saebom-garden" || !j.P) {
+        toast("백업 파일이 아니에요.");
+        return;
+      }
+      if (!confirm("백업 파일로 되돌릴까요? 지금 기기의 진도는 백업 내용으로 바뀌어요.")) return;
+      P = {
+        cards: {},
+        day: "",
+        newDone: 0,
+        xp: 0,
+        streak: 0,
+        last: "",
+        badges: {},
+        cnt: {
+          ok: 0,
+          s: 0,
+          a: 0,
+          c: 0,
+          t: 0,
+          perfect: 0
+        },
+        best: 0
+      };
+      merge(j.P);
+      migrate();
+      lsSet();
+      try {
+        localStorage.setItem("vw-units", JSON.stringify(j.units || []));
+      } catch (err) {}
+      mergeUnits(j.units || []);
+      sel = new Set(units.map(u => u.n));
+      toast("백업에서 되살렸어요.");
+      show("badges");
+    });
+    t.value = "";
+  });
+  function goFull() {
+    if (!P.fs) return;
+    const el = document.documentElement,
+      f = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+    if (!f || document.fullscreenElement || document.webkitFullscreenElement) return;
+    try {
+      const r = f.call(el);
+      if (r && r.catch) r.catch(function () {});
+    } catch (e) {}
+  }
+  document.addEventListener("click", goFull, true);
+  document.addEventListener("click", e => {
+    if (e.target.closest("#bFs")) {
+      P.fs = !P.fs;
+      save();
+      if (!P.fs && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        } catch (err) {}
+      }
+      renderBadges();
+    }
+  });
+  function vlog(m) {
+    try {
+      const a = JSON.parse(localStorage.getItem("vw-log") || "[]");
+      a.push(new Date().toLocaleString("ko-KR") + " · " + m);
+      localStorage.setItem("vw-log", JSON.stringify(a.slice(-30)));
+    } catch (e) {}
+  }
+  window.addEventListener("error", e => vlog("오류: " + (e.message || "")));
+  let lastAlive = Date.now(),
+    napView = null;
+  const GAP = 5 * 60e3;
+  function hardReload() {
+    if (window.Android && Android.reload) Android.reload();else location.reload();
+  }
+  function wake(why) {
+    vlog("깨어남 → 새로 시작 (" + why + ")");
+    try {
+      lsSet();
+    } catch (e) {}
+    hardReload();
+  }
+  function nap() {
+    if (napView) return;
+    napView = view;
+    tool = null;
+    S = null;
+    $("#view").innerHTML = '<div class="card"><div class="empty"><b>잠시 쉬는 중</b>화면을 누르면 이어서 해요.</div></div>';
+    $("#plan").innerHTML = "";
+  }
+  setInterval(() => {
+    const n = Date.now();
+    if (n - lastAlive > GAP) {
+      wake("오래 잠듦");
+      return;
+    }
+    lastAlive = n;
+  }, 20000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      lastAlive = Date.now();
+      vlog("화면 꺼짐");
+      nap();
+    } else {
+      if (Date.now() - lastAlive > GAP) {
+        wake("화면 켜짐");
+        return;
+      }
+      if (napView) {
+        const v = napView;
+        napView = null;
+        show(v);
+      }
+    }
+  });
+  window.addEventListener("pageshow", e => {
+    if (e.persisted) wake("다시 열림");
+  });
+  const UPDATE_URL = "https://raw.githubusercontent.com/chary155/word-garden-data/main/units.dat";
+  const API_URL = "https://api.github.com/repos/chary155/word-garden-data/contents/units.dat?ref=main";
+  function decodeUnits(tx) {
+    tx = tx.trim();
+    if (!tx.startsWith("SWG1:")) return JSON.parse(tx);
+    const K = "saebom-garden-2026",
+      b = atob(tx.slice(5)),
+      u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ K.charCodeAt(i % K.length);
+    return JSON.parse(new TextDecoder("utf-8").decode(u));
+  }
+  async function pullUpdate(quiet) {
+    if (!UPDATE_URL) {
+      if (!quiet) toast("업데이트 주소가 아직 없어요.");
+      return;
+    }
+    if (!quiet) toast("새 단어를 확인하는 중…");
+    try {
+      let tx = null;
+      if (API_URL) {
+        try {
+          const ra = await fetch(API_URL + "&t=" + Date.now(), {
+            cache: "no-store"
+          });
+          if (ra.ok) {
+            const ja = await ra.json();
+            if (ja && ja.content) tx = atob(String(ja.content).replace(/\s/g, ""));
+          }
+        } catch (e) {}
+      }
+      if (tx == null) {
+        const r = await fetch(UPDATE_URL + (UPDATE_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {
+          cache: "no-store"
+        });
+        if (!r.ok) throw 0;
+        tx = await r.text();
+      }
+      const j = decodeUnits(tx);
+      const dl = delSet(),
+        list = (Array.isArray(j) ? j : j.units || [j]).filter(u => u && u.n != null && Array.isArray(u.words) && !dl.includes(+u.n));
+      const before = new Set(units.map(u => +u.n)),
+        ex = loadUnits().filter(u => !list.some(x => +x.n === +u.n));
+      localStorage.setItem("vw-units", JSON.stringify([...ex, ...list]));
+      mergeUnits(loadUnits());
+      const added = units.filter(u => !before.has(+u.n)).map(u => u.n);
+      P.pulledAt = Date.now();
+      P.pulledDay = realToday();
+      save();
+      if (added.length) {
+        const am = Math.max(...added.map(Number));
+        if (am > curUnit()) P.cur = am;
+        unitsChanged();
+        sel = new Set(units.map(u => u.n));
+        try {
+          localStorage.setItem("vw-sel", JSON.stringify([...sel]));
+        } catch (e) {}
+        toast(`새 단어가 들어왔어요: Unit ${added.join(", ")}`);
+        show(view);
+      } else if (!quiet) toast(delSet().length ? `이미 최신이에요. 지운 Unit(${delSet().join(", ")})은 아래 '지운 Unit'에서 다시 받을 수 있어요.` : "이미 최신이에요.");else if (view === "badges") renderBadges();
+    } catch (e) {
+      if (!quiet) toast("인터넷 연결을 확인해 주세요. (와이파이를 켜고 다시 눌러요)");
+    }
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest("#bPull")) pullUpdate(false);
+    const u = e.target.closest("[data-undel]");
+    if (u) {
+      const n = +u.dataset.undel;
+      localStorage.setItem("vw-deleted", JSON.stringify(delSet().filter(x => x !== n)));
+      pullUpdate(false);
+    }
+  });
+  function s_boot() {
+    if (navigator.onLine !== false && P.pulledDay !== realToday()) setTimeout(() => pullUpdate(true), 8000);
+    vlog("열림");
+    $("#saveNote").textContent = storeOK() ? "" : "이 브라우저는 저장이 안 돼요. 레벨·설정 탭을 확인해 주세요.";
+    const d = daysSinceBackup();
+    if (d == null && (P.cnt.ok || 0) >= 30 || d >= 7) setTimeout(() => toast("백업한 지 오래됐어요. 레벨·설정에서 백업해 주세요."), 800);
+  }
+  function renderBadges() {
+    renderTop();
+    const L = lvOf(P.xp);
+    $("#view").innerHTML = settingsHtml() + `<div class="card" style="min-height:0;margin-bottom:24px"><span class="tag">레벨 규칙</span>
+  <p>정답 <b>+10 XP</b> (콤보마다 +2, 최대 +10 추가) · 직접 쓰는 문제 <b>+15 XP</b> · 틀리면 <b style="color:var(--ant)">−15 XP</b>. XP가 줄면 레벨도 내려가요.</p>
+  <p>하루 목표 카드 수 (새 카드 + 복습): ${[15, 25, 35].map(n => `<button class="chip" data-target="${n}" aria-pressed="${TARGET() === n}">${n}장</button>`).join(" ")}</p><p class="note">복습이 많은 날은 새 카드를 줄이고, 복습이 적은 날은 새 카드를 늘려서 매일 비슷한 양이 되게 맞춰요. 새 카드는 토~수요일에 나눠 나오고, 목·금요일은 복습과 이번 주 점검 위주예요. 목표보다 복습이 훨씬 많은 날은 오래된 것부터 하고 나머지는 다음 날로 넘겨요.</p>
+  <p class="note">단계: ${STAGES.map(s => `Lv.${s[0]} ${s[1]}`).join(" → ")} · 지금 Lv.${L} · 받은 배지 ${Object.keys(P.badges).length}/${BADGES.length}</p></div>
+  <div class="badges">${BADGES.map(b => {
+      const on = !!P.badges[b.id];
+      return `<div class="bd ${on ? "" : "off"}">${badgeSvg(b, on)}<b>${esc(b.n)}</b><small>${esc(b.d)}${on ? "<br>" + esc(P.badges[b.id]) : ""}</small></div>`;
+    }).join("")}</div>` + unitHtml() + resetHtml();
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest("#goReal")) {
+      P.off = 0;
+      save();
+      show("srs");
+      toast("오늘로 돌아왔어요.");
+      return;
+    }
+    if (e.target.closest("#goCheck")) {
+      view = "srs";
+      S = null;
+      startCheck();
+      return;
+    }
+    const b = e.target.closest("[data-day]");
+    if (!b) return;
+    const i = +b.dataset.day,
+      real = new Date().getDay();
+    const off = WEEK.indexOf(i) - WEEK.indexOf(real);
+    P.off = off;
+    P.offFor = realToday();
+    save();
+    show("srs");
+    toast(off ? `${DOW[i]}요일로 이동했어요.` : "오늘로 돌아왔어요.");
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-target]");
+    if (b) {
+      P.target = +b.dataset.target;
+      P.plan = null;
+      save();
+      renderBadges();
+    }
+  });
+  function renderList() {
+    renderTop();
+    const now = NOW();
+    const st = w => {
+      const cs = cardsOf(w).map(c => P.cards[c.id]);
+      if (cs.every(x => !x)) return "새 단어";
+      const l = cs.reduce((a, x) => a + ((x === null || x === void 0 ? void 0 : x.l) || 0), 0),
+        m = Math.min(...cs.map(x => x ? x.i : 0));
+      return (l >= 3 ? `<span class="weak">약함 (${l}번 틀림)</span>` : m >= MASTER ? "익힘" : "학습 중") + (cs.some(x => x && x.d <= now) ? " · 오늘 복습" : "");
+    };
+    $("#view").innerHTML = `<div class="wl">${curU().words.map(w0 => Object.assign({}, norm(w0), {
+      u: curU().n
+    })).map(w => `<div class="card wc"><div class="word" style="font-size:30px;margin:0">${esc(w.w)} ${spk(w.w)}</div><div class="note">Unit ${esc(w.u)} · ${st(w)}</div>${w.senses.map((s, i) => senseHtml(s, i, w.senses.length)).join("")}</div>`).join("")}</div>`;
+  }
+  // ---------- 화면 전환 ----------
+  function show(v) {
+    view = v;
+    S = null;
+    tool = null;
+    $("#units").hidden = v === "garden" || v === "badges";
+    for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", b.dataset.v === v);
+    ({
+      srs: startSrs,
+      garden: renderGarden,
+      badges: renderBadges,
+      list: renderList
+    })[v]();
+  }
+  $("#tabs").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) show(b.dataset.v);
+  });
+  $("#units").addEventListener("click", e => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    const n = +b.dataset.u;
+    if (n === curUnit()) return;
+    P.cur = n;
+    unitsChanged();
+    save();
+    toast(`이번 주 Unit을 Unit ${n}(으)로 바꿨어요.`);
+    show(view);
+  });
+  document.addEventListener("click", e => {
+    const s = e.target.closest("[data-say]");
+    if (s) speak(s.dataset.say);
+  });
+
+  // ---------- 시작 ----------
+  try {
+    const r = JSON.parse(localStorage.getItem("vw-srs2") || "null");
+    if (r) merge(r);
+  } catch (e) {}
+  mergeUnits(loadUnits());
+  try {
+    const s = JSON.parse(localStorage.getItem("vw-sel") || "null");
+    if (s) sel = new Set(s.filter(n => units.some(u => u.n === n)));
+  } catch (e) {}
+  if (!sel.size) sel = new Set(units.map(u => u.n));
+  if (P.cur == null && units.length) {
+    P.cur = sel.size === 1 && units.some(u => +u.n === +[...sel][0]) ? +[...sel][0] : Math.max(...units.map(u => +u.n));
+  }
+  function migrate() {
+    if ((P.v || 0) < 3) {
+      for (const id of Object.keys(P.cards)) if (!/\|[msa]$/.test(id)) delete P.cards[id];
+      P.newDone = 0;
+      P.v = 3;
+      P.npd = null;
+    }
+    if (P.v < 4) {
+      P.npd = null;
+      P.v = 4;
+    }
+  }
+  migrate();
+  show("srs");
+  s_boot();
+}
+</script>
+</body>
+</html>
