@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261220.1314">
+<meta name="app-version" content="20261220.1319">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>새봄이 단어 복습</title>
 <style>
@@ -2106,6 +2106,7 @@ if(!Array.prototype.flatMap){Array.prototype.flatMap=function(f,t){return Array.
   ${delSet().length ? `<div class="rs" style="padding-top:4px"><b>지운 Unit</b><p class="note" style="margin:4px 0 8px">인터넷 자동 받기에서 빠져 있어요. 누르면 다시 받아요.</p><div class="row" style="margin-top:0">${delSet().map(n => `<button class="btn" data-undel="${esc(n)}">Unit ${esc(n)} 다시 받기</button>`).join("")}</div></div>` : ""}
   <p class="note">매주 받은 unit파일(.json)을 고르면 단어가 추가돼요. 지금까지의 진도와 정원은 그대로예요.</p>
   <div class="row"><button class="btn" id="bBack">백업 파일 만들기</button><label class="btn" style="display:grid;place-items:center">백업에서 되살리기<input type="file" id="fBack" accept=".json,application/json,text/plain" hidden></label></div>
+  ${window.Android && Android.latestBackup ? `<div class="row"><button class="btn main" id="bNatRest">다운로드 폴더의 최신 백업으로 되살리기</button></div>` : ""}
   ${window.Android ? `<div class="row"><button class="btn main" id="bAppUp">프로그램 업데이트 확인</button></div><p class="note">지금 버전: ${esc(Android.version())} · 와이파이가 켜져 있으면 앱을 열 때 저절로 확인해요.</p>` : ""}
   <div class="row"><button class="btn" id="bFs">${P.fs ? "전체 화면 끄기" : "전체 화면 켜기"}</button></div><p class="note">전체 화면은 기본으로 꺼져 있어요. 켜면 화면을 처음 누를 때 주소창이 사라져요. 기기가 버벅이면 꺼 두세요.</p>\n  <details style="margin-top:8px"><summary class="note" style="cursor:pointer">사용 기록 보기 (문제 생겼을 때 확인용)</summary><div class="note" style="font-size:13px;line-height:1.5">${(() => {
       try {
@@ -2152,42 +2153,82 @@ if(!Array.prototype.flatMap){Array.prototype.flatMap=function(f,t){return Array.
       toast(`Unit ${list.map(u => u.n).join(", ")} 단어를 넣었어요!`);
       renderBadges();
     });
-    if (t.id === "fBack") readFile(t.files[0], j => {
-      if (!j || j.app !== "saebom-garden" || !j.P) {
-        toast("백업 파일이 아니에요.");
-        return;
-      }
-      if (!confirm("백업 파일로 되돌릴까요? 지금 기기의 진도는 백업 내용으로 바뀌어요.")) return;
-      P = {
-        cards: {},
-        day: "",
-        newDone: 0,
-        xp: 0,
-        streak: 0,
-        last: "",
-        badges: {},
-        cnt: {
-          ok: 0,
-          s: 0,
-          a: 0,
-          c: 0,
-          t: 0,
-          perfect: 0
-        },
-        best: 0
-      };
-      merge(j.P);
-      migrate();
-      lsSet();
-      try {
-        localStorage.setItem("vw-units", JSON.stringify(j.units || []));
-      } catch (err) {}
-      mergeUnits(j.units || []);
-      sel = new Set(units.map(u => u.n));
-      toast("백업에서 되살렸어요.");
-      show("badges");
-    });
+    if (t.id === "fBack") readFile(t.files[0], j => doRestore(j, true));
     t.value = "";
+  });
+  function doRestore(j, ask) {
+    if (!j || j.app !== "saebom-garden" || !j.P) {
+      toast("백업 파일이 아니에요.");
+      return;
+    }
+    if (ask && !confirm("백업 파일로 되돌릴까요? 지금 기기의 진도는 백업 내용으로 바뀌어요.")) return;
+    P = {
+      cards: {},
+      day: "",
+      newDone: 0,
+      xp: 0,
+      streak: 0,
+      last: "",
+      badges: {},
+      cnt: {
+        ok: 0,
+        s: 0,
+        a: 0,
+        c: 0,
+        t: 0,
+        perfect: 0
+      },
+      best: 0
+    };
+    merge(j.P);
+    migrate();
+    lsSet();
+    try {
+      localStorage.setItem("vw-units", JSON.stringify(j.units || []));
+    } catch (err) {}
+    mergeUnits(j.units || []);
+    sel = new Set(units.map(u => u.n));
+    unitsChanged();
+    save();
+    toast("백업에서 되살렸어요.");
+    show("badges");
+  }
+  function nativeRestore() {
+    if (!window.Android || !Android.latestBackup) return;
+    let r = "";
+    try {
+      r = Android.latestBackup();
+    } catch (e) {
+      r = "ERR";
+    }
+    if (r === "PERM") {
+      toast("파일 접근을 허용해 주세요. 허용하면 저절로 이어서 불러와요.");
+      return;
+    }
+    if (r === "NONE") {
+      toast("다운로드 폴더에 백업 파일(saebom-backup…)이 없어요.");
+      return;
+    }
+    if (!r || r.indexOf("ERR") === 0) {
+      toast("백업 파일을 읽지 못했어요.");
+      return;
+    }
+    let j = null;
+    try {
+      j = JSON.parse(r);
+    } catch (e) {
+      toast("백업 파일이 망가졌어요.");
+      return;
+    }
+    const at = j && j.at ? String(j.at).slice(0, 10) : "";
+    if (!confirm("다운로드 폴더의 최신 백업" + (at ? " (" + at + ")" : "") + "으로 되돌릴까요? 지금 앱의 진도는 백업 내용으로 바뀌어요.")) return;
+    doRestore(j, false);
+  }
+  window.onBackupPerm = function () {
+    nativeRestore();
+  };
+  document.addEventListener("click", e => {
+    if (e.target.closest("#bNatRest")) nativeRestore();
   });
   function goFull() {
     if (!P.fs) return;

@@ -1,6 +1,10 @@
 package com.saebom.wordgarden;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.pm.PackageManager;
+import android.webkit.JsResult;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -59,6 +63,19 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onJsAlert(WebView v, String url, String msg, final JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg).setCancelable(false)
+                    .setPositiveButton("확인", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { r.confirm(); } }).show();
+                return true;
+            }
+            @Override
+            public boolean onJsConfirm(WebView v, String url, String msg, final JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg).setCancelable(false)
+                    .setPositiveButton("네", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { r.confirm(); } })
+                    .setNegativeButton("아니요", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { r.cancel(); } }).show();
+                return true;
+            }
+            @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
@@ -88,6 +105,12 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(req, result, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == 2 && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED)
+            web.evaluateJavascript("window.onBackupPerm&&window.onBackupPerm()", null);
     }
 
     static String readAll(InputStream in) throws IOException {
@@ -196,6 +219,31 @@ public class MainActivity extends Activity {
                 return true;
             } catch (Exception e) {
                 return false;
+            }
+        }
+
+        /** Text of the newest saebom-backup file in the Download folder, or PERM / NONE / ERR. */
+        @JavascriptInterface
+        public String latestBackup() {
+            try {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    runOnUiThread(new Runnable() { public void run() { requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, 2); } });
+                    return "PERM";
+                }
+                File best = null;
+                File[] dirs = { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), new File(Environment.getExternalStorageDirectory(), "Download") };
+                for (File d : dirs) {
+                    File[] fs = d.listFiles();
+                    if (fs == null) continue;
+                    for (File f : fs) {
+                        String n = f.getName().toLowerCase();
+                        if (f.isFile() && n.startsWith("saebom-backup") && (best == null || f.lastModified() > best.lastModified())) best = f;
+                    }
+                }
+                if (best == null) return "NONE";
+                return readAll(new FileInputStream(best));
+            } catch (Exception e) {
+                return "ERR " + e;
             }
         }
 
